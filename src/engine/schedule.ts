@@ -44,6 +44,16 @@ export interface Schedule {
   steps: ScheduleStep[];
 }
 
+/** Remove an item from every step of a schedule; a step that loses
+    its last item disappears, and the survivors are renumbered. */
+export function removeItemFromSchedule(schedule: Schedule, id: string): Schedule {
+  const steps = schedule.steps
+    .map((step) => ({ ...step, items: step.items.filter((x) => x !== id) }))
+    .filter((step) => step.items.length > 0)
+    .map((step, i) => ({ ...step, id: `step-${i + 1}` }));
+  return { ...schedule, steps };
+}
+
 /** The three groups the sequential options apply to. */
 export const SCHEDULABLE_GROUPS = ['Kitchen', 'Heavy loads', 'Cooling'];
 

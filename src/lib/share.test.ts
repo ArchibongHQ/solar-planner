@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   applyPresetSchedule,
   defaultState,
+  nextOwnId,
   selectionsOf,
+  shareQuery,
   stateFromQuery,
   stateToQuery,
+  MAX_SHARE_URL_CHARS,
 } from './planner';
 import { calcLoad } from '../engine/sizing';
 import { applySchedule, presetSchedule } from '../engine/schedule';
@@ -244,5 +247,46 @@ describe('hostile share links (findings 2 and 3)', () => {
     const state = stateFromQuery('?sched=1&steps=iron:solar');
     expect(state.schedule.enabled).toBe(false);
     expect(state.schedule.steps).toEqual([]);
+  });
+});
+
+describe('custom-appliance ids (finding A1)', () => {
+  it('restores share-link customs as own1…ownN', () => {
+    const state = stateFromQuery('?own=Alpha~100~1~2~0~1|Beta~200~1~3~0~1');
+    expect(state.custom.map((c) => c.id)).toEqual(['own1', 'own2']);
+  });
+
+  it('nextOwnId is one past the highest id already in the state', () => {
+    const state = stateFromQuery('?own=Alpha~100~1~2~0~1|Beta~200~1~3~0~1');
+    expect(nextOwnId(state.custom)).toBe('own3');
+    expect(nextOwnId([])).toBe('own1');
+    // A gap still counts from the highest id, never reuses one.
+    expect(
+      nextOwnId([
+        { id: 'own1', name: 'A', watts: 100, qty: 1, hours: 2, motor: false, on: true },
+        { id: 'own3', name: 'C', watts: 100, qty: 1, hours: 2, motor: false, on: true },
+      ]),
+    ).toBe('own4');
+  });
+});
+
+describe('shareable URL length cap (finding A5)', () => {
+  it('returns the query for an ordinary state', () => {
+    expect(shareQuery(defaultState())).toContain('budget=5000000');
+  });
+
+  it('returns null when the serialisation is over the cap', () => {
+    const state = defaultState();
+    state.custom = Array.from({ length: 40 }, (_, i) => ({
+      id: `own${i + 1}`,
+      name: 'A very long custom appliance name that keeps the link growing',
+      watts: 100,
+      qty: 1,
+      hours: 2,
+      motor: false,
+      on: true,
+    }));
+    expect(stateToQuery(state).length).toBeGreaterThan(MAX_SHARE_URL_CHARS);
+    expect(shareQuery(state)).toBeNull();
   });
 });

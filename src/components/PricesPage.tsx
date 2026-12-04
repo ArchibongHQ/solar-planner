@@ -16,7 +16,7 @@ function stockBadge(stock: string | undefined): { label: string; cls: string } {
     case 'out':
       return { label: 'Out of stock', cls: 'bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300' };
     case 'preorder':
-      return { label: 'Pre-order', cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' };
+      return { label: 'Pre-order', cls: 'bg-accent/15 text-accent-ink dark:bg-accent/15 dark:text-accent' };
     case 'listing':
       return { label: 'Listing active', cls: 'bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-300' };
     case 'unverified':
@@ -56,7 +56,7 @@ function GeneratorRow({ g }: { g: GeneratorLevel }) {
             ).map((s) => (
               <span key={s.source} className="block">
                 {s.url ? (
-                  <a href={s.url} target="_blank" rel="noreferrer" className="text-amber-700 hover:underline dark:text-amber-400">
+                  <a href={s.url} target="_blank" rel="noreferrer" className="text-accent-ink hover:underline dark:text-accent">
                     {s.source}
                   </a>
                 ) : (
@@ -83,7 +83,7 @@ function GeneratorRow({ g }: { g: GeneratorLevel }) {
       </td>
       <td className="py-2">
         {g.url ? (
-          <a href={g.url} target="_blank" rel="noreferrer" className="text-amber-700 hover:underline dark:text-amber-400">
+          <a href={g.url} target="_blank" rel="noreferrer" className="text-accent-ink hover:underline dark:text-accent">
             {g.source ?? 'Listing'}
           </a>
         ) : (
@@ -104,7 +104,7 @@ export default function PricesPage({ prices, lastChecked, note }: Props) {
   return (
     <div className="space-y-8">
       <div>
-        <h2 className="text-lg font-bold">Reference prices</h2>
+        <h2 className="text-lg font-semibold">Reference prices</h2>
         <p className="text-sm text-stone-600 dark:text-stone-400">
           Checked {lastChecked}. {note}
         </p>
@@ -147,7 +147,7 @@ export default function PricesPage({ prices, lastChecked, note }: Props) {
                   </td>
                   <td className="py-2">
                     {p.url ? (
-                      <a href={p.url} target="_blank" rel="noreferrer" className="text-amber-700 hover:underline dark:text-amber-400">
+                      <a href={p.url} target="_blank" rel="noreferrer" className="text-accent-ink hover:underline dark:text-accent">
                         {p.source}
                       </a>
                     ) : (
@@ -162,7 +162,7 @@ export default function PricesPage({ prices, lastChecked, note }: Props) {
       </div>
 
       <section>
-        <h2 className="text-lg font-bold">Solar generator levels</h2>
+        <h2 className="text-lg font-semibold">Solar generator levels</h2>
         <p className="text-sm text-stone-600 dark:text-stone-400">
           Every solar generator level from the 4 Dec 2026 check, smallest to
           largest by capacity. A generator is a setup in its own right — pick

@@ -42,9 +42,15 @@ export default function Comparison(props: Props) {
   );
 
   // Dedupe optimizer builds that snap to identical parts and cost.
+  // The key is the full distinguishing spec: two builds that differ
+  // in autonomy, panel area, roof or any cost line are different
+  // builds, even when their panels, battery and inverter match — the
+  // old panels|battery|inverter|cost key collapsed those into one
+  // card showing only the first variant's numbers.
   const deduped: { builds: CustomBuild[]; key: string }[] = [];
   for (const b of builds) {
-    const key = `${b.panels}|${b.batteryKwh}|${b.inverterKw}|${b.totalCost}`;
+    const partsKey = b.parts.map((p) => `${p.priceId}:${p.qty}`).join(',');
+    const key = `${b.panels}|${b.batteryKwh}|${b.inverterKw}|${b.autonomyDays}|${b.pvKwp}|${b.roofM2}|${partsKey}|${b.partsCost}|${b.bosCost}|${b.installCost}|${b.deliveryCost}|${b.vatCost}|${b.totalCost}`;
     const existing = deduped.find((d) => d.key === key);
     if (existing) existing.builds.push(b);
     else deduped.push({ builds: [b], key });
@@ -53,7 +59,7 @@ export default function Comparison(props: Props) {
   return (
     <div className="space-y-8">
       <section>
-        <h2 className="text-lg font-bold">Right-sized builds</h2>
+        <h2 className="text-lg font-semibold">Right-sized builds</h2>
         <p className="text-sm text-stone-600 dark:text-stone-400">
           Sized exactly to your load, then snapped to real parts you can buy.
           The fixed tiers leave a gap — these fill it. Prices include
@@ -70,6 +76,12 @@ export default function Comparison(props: Props) {
             const b = group[0];
             const labels = group.map((g) => g.label.split(' — ')[0]).join(' + ');
             const recommended = group.some((g) => g.variant === 'balanced');
+            // Builds in a group share the whole distinguishing spec,
+            // so one protection choice covers the group — and the
+            // BoS input (panels, battery, inverter) is identical for
+            // every build in it. The notes are merged, not just the
+            // first variant's: each variant can add its own.
+            const notes = [...new Set(group.flatMap((g) => g.notes))];
             // The protection choice is per build variant; a dedup group
             // shares the first build's card, so its choice leads.
             const bosKey = `build:${b.variant}`;
@@ -81,23 +93,23 @@ export default function Comparison(props: Props) {
                 key={b.variant}
                 className={`rounded-xl border p-4 ${
                   recommended
-                    ? 'border-amber-500/70 bg-amber-50 dark:border-amber-500/60 dark:bg-amber-950/30'
+                    ? 'border-accent/50 bg-accent/10 dark:border-accent/50 dark:bg-accent/10'
                     : 'border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900'
                 }`}
               >
-                <h3 className="flex flex-wrap items-center gap-2 font-bold">
+                <h3 className="flex flex-wrap items-center gap-2 font-semibold">
                   {labels}
                   <HelpButton
                     helpId={mergedVariantHelpId(group.map((g) => g.variant))}
                     label={`${labels} build`}
                   />
                   {recommended && (
-                    <span className="rounded-full bg-amber-600 px-2 py-0.5 text-[11px] font-semibold text-white">
+                    <span className="rounded-full bg-accent px-2 py-0.5 text-[11px] font-semibold text-on-accent">
                       Recommended
                     </span>
                   )}
                 </h3>
-                <p className="mt-1 font-mono text-2xl font-bold">{naira(cardTotal)}</p>
+                <p className="mt-1 font-mono text-2xl font-medium">{naira(cardTotal)}</p>
                 <ul className="mt-2 space-y-1 text-sm text-stone-700 dark:text-stone-300">
                   <li>
                     {b.inverterKw} kW inverter · {b.panels} × 650 W panels ({b.pvKwp} kWp)
@@ -110,7 +122,7 @@ export default function Comparison(props: Props) {
                   </li>
                 </ul>
                 <ul className="mt-2 space-y-1 text-xs text-stone-500 dark:text-stone-400">
-                  {b.notes.map((n, i) => (
+                  {notes.map((n, i) => (
                     <li key={i}>· {n}</li>
                   ))}
                 </ul>
@@ -176,7 +188,7 @@ export default function Comparison(props: Props) {
       </section>
 
       <section>
-        <h2 className="text-lg font-bold">Named systems that fit</h2>
+        <h2 className="text-lg font-semibold">Named systems that fit</h2>
         <p className="text-sm text-stone-600 dark:text-stone-400">
           The fixed tiers, cheapest first. Equipment cost only — installation,
           delivery and VAT are extra, shown on each dashboard.
@@ -213,7 +225,7 @@ export default function Comparison(props: Props) {
                         <button
                           type="button"
                           onClick={() => onOpenSystem(s.id)}
-                          className="font-semibold text-amber-700 hover:underline dark:text-amber-400"
+                          className="font-semibold text-accent-ink hover:underline dark:text-accent"
                         >
                           {s.name}
                         </button>
@@ -230,9 +242,11 @@ export default function Comparison(props: Props) {
                     </td>
                     <td className="py-2 pr-2 font-mono">{Math.round(s.roofM2)} m²</td>
                     <td className="py-2 pr-2 font-mono">
-                      {naira(equipmentTotals[s.id] ?? 0)}
+                      {equipmentTotals[s.id] != null ? naira(equipmentTotals[s.id]) : '—'}
                     </td>
-                    <td className="py-2 font-mono">{naira(installedTotals[s.id] ?? 0)}</td>
+                    <td className="py-2 font-mono">
+                      {installedTotals[s.id] != null ? naira(installedTotals[s.id]) : '—'}
+                    </td>
                   </tr>
                 ))}
               </tbody>

@@ -8,6 +8,7 @@ import {
   PRESET_STEPS,
   presetItems,
   presetSchedule,
+  removeItemFromSchedule,
   scheduleHours,
   scheduleNightKwh,
   sequentialPeakW,
@@ -326,5 +327,37 @@ describe('scheduleNightKwh windows', () => {
     };
     // Iron 0.5 kWh × 0.5 = 0.25; bulbs 0.48 kWh × 0.5 = 0.24.
     expect(scheduleNightKwh(items, schedule, NO_WHEN, 0.5)).toBeCloseTo(0.49, 6);
+  });
+});
+
+describe('removeItemFromSchedule (finding A2)', () => {
+  const schedule: Schedule = {
+    enabled: true,
+    steps: [
+      { id: 'step-1', items: ['iron'], window: 'solar' },
+      { id: 'step-2', items: ['cooker', 'blend'], window: 'solar' },
+      { id: 'step-3', items: ['standfan'], window: 'night' },
+    ],
+  };
+
+  it('removes the item from its step and leaves the rest', () => {
+    const out = removeItemFromSchedule(schedule, 'blend');
+    expect(out.steps.map((s) => s.items.join('+'))).toEqual([
+      'iron',
+      'cooker',
+      'standfan',
+    ]);
+    expect(out.steps.map((s) => s.id)).toEqual(['step-1', 'step-2', 'step-3']);
+    expect(out.enabled).toBe(true);
+  });
+
+  it('drops a step that loses its last item and renumbers', () => {
+    const out = removeItemFromSchedule(schedule, 'iron');
+    expect(out.steps.map((s) => s.items.join('+'))).toEqual(['cooker+blend', 'standfan']);
+    expect(out.steps.map((s) => s.id)).toEqual(['step-1', 'step-2']);
+  });
+
+  it('leaves the schedule untouched for an unknown id', () => {
+    expect(removeItemFromSchedule(schedule, 'nope')).toEqual(schedule);
   });
 });

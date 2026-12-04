@@ -40,7 +40,7 @@ export default function BosEditor({ input, prices, choice, onChange }: Props) {
         Protection, cabling &amp; earthing
         <HelpButton helpId="comp:bos" label="Protection, cabling and earthing" />
       </h3>
-      <p className="mb-2 rounded-lg bg-amber-50 px-3 py-2 text-sm dark:bg-amber-950/40">
+      <p className="mb-2 rounded-lg bg-accent/10 px-3 py-2 text-sm dark:bg-accent/10">
         <strong>Recommended for this build: {rec.mode === 'premade' ? 'Pre-made box' : 'Individual components'}.</strong>{' '}
         {rec.reason}
       </p>
@@ -57,9 +57,9 @@ export default function BosEditor({ input, prices, choice, onChange }: Props) {
             type="button"
             onClick={() => setMode(m.id)}
             aria-pressed={choice.mode === m.id}
-            className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
+            className={`min-h-11 rounded-full border px-2.5 py-1 text-xs font-semibold sm:min-h-10 ${
               choice.mode === m.id
-                ? 'border-amber-600 bg-amber-600 text-white'
+                ? 'border-accent bg-accent text-on-accent'
                 : 'border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800'
             }`}
           >

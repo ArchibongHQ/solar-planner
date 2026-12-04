@@ -129,6 +129,19 @@ export function applyPresetSchedule(state: PlannerState): PlannerState {
   return { ...state, sel, schedule: presetSchedule() };
 }
 
+/** The next free custom-appliance id: one past the highest `ownN` id
+    already in the state. A share link rebuilds customs as `own1…ownN`,
+    so an id from a bare counter would collide with a restored one —
+    the id is always derived from the state at the moment of adding. */
+export function nextOwnId(custom: CustomAppliance[]): string {
+  let max = 0;
+  for (const c of custom) {
+    const m = /^own(\d+)$/.exec(c.id);
+    if (m) max = Math.max(max, parseInt(m[1], 10));
+  }
+  return `own${max + 1}`;
+}
+
 /** Library + custom appliances currently switched on, as engine input. */
 export function selectionsOf(state: PlannerState): ApplianceSelection[] {
   const out: ApplianceSelection[] = [];
@@ -222,6 +235,19 @@ export function stateToQuery(state: PlannerState): string {
     );
   if (ownParts.length > 0) params.set('own', ownParts.join('|'));
   return params.toString();
+}
+
+/** The shareable URL stays usable: beyond this length a link is too
+    long to paste into WhatsApp or a chat without wrapping, and some
+    browsers refuse to store it. The in-memory plan is unaffected —
+    only the address-bar sync skips. */
+export const MAX_SHARE_URL_CHARS = 2000;
+
+/** The shareable query for a state, or null when it is too long to
+    keep in the address bar (see MAX_SHARE_URL_CHARS). */
+export function shareQuery(state: PlannerState): string | null {
+  const query = stateToQuery(state);
+  return query.length > MAX_SHARE_URL_CHARS ? null : query;
 }
 
 /** decodeURIComponent that never throws — returns null on bad escapes. */

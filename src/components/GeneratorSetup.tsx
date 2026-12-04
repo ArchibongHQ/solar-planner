@@ -76,7 +76,7 @@ export default function GeneratorSetup(props: Props) {
   return (
     <section aria-label="Start with a solar generator" className="space-y-4 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
       <div>
-        <h2 className="flex items-center gap-1.5 text-lg font-bold">
+        <h2 className="flex items-center gap-1.5 text-lg font-semibold">
           Start with a solar generator
           <HelpButton helpId="comp:generator-setup" label="Start with a solar generator" />
         </h2>
@@ -97,8 +97,8 @@ export default function GeneratorSetup(props: Props) {
         >
           {options.map((g) => (
             <option key={g.id} value={g.id}>
-              {g.name} — {g.capacityLabel}, {fmt(g.outputW ?? 0)} W, {naira100(g.price ?? 0)} (
-              {stockLabel(g.stock)})
+              {g.name} — {g.capacityLabel}, {fmt(g.outputW ?? 0)} W,{' '}
+              {g.price != null ? naira100(g.price) : 'Not priced'} ({stockLabel(g.stock)})
             </option>
           ))}
         </select>
@@ -109,7 +109,8 @@ export default function GeneratorSetup(props: Props) {
           <HelpButton helpId={`gen:${generator.id}`} label={generator.name} />
           <span>
             {generator.name} — {generator.capacityLabel} battery, {fmt(generator.outputW ?? 0)} W
-            continuous output, {naira100(generator.price ?? 0)}
+            continuous output,{' '}
+            {generator.price != null ? naira100(generator.price) : 'Not priced'}
             {generator.source ? ` at ${generator.source}` : ''} ({stockLabel(generator.stock)}).
             {generator.bundleOnly ? ' Only sold as a bundle with 4 × Jinko 650 W panels.' : ''}
           </span>
@@ -122,7 +123,7 @@ export default function GeneratorSetup(props: Props) {
             className={`rounded-lg p-3 text-sm ${
               fit.fits
                 ? 'bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-100'
-                : 'bg-amber-50 text-amber-900 dark:bg-amber-950/40 dark:text-amber-100'
+                : 'bg-accent/10 text-accent-ink dark:bg-accent/10 dark:text-accent'
             }`}
           >
             {fit.fits ? (
@@ -204,13 +205,23 @@ export default function GeneratorSetup(props: Props) {
                 ))}
               </ul>
               <p className="mt-2 border-t border-stone-200 pt-2 text-sm font-semibold dark:border-stone-800">
-                Generator + setup: {naira100((generator.price ?? 0) + setup.total)}
-                {setup.unpricedCount > 0 && ` (${setup.unpricedCount} item${setup.unpricedCount === 1 ? '' : 's'} unpriced)`}
+                {generator.price == null ? (
+                  <>
+                    Generator + setup: Not priced — this unit has no stocked
+                    price, so no total is shown. The setup items above are
+                    priced on their own.
+                  </>
+                ) : (
+                  <>
+                    Generator + setup: {naira100(generator.price + setup.total)}
+                    {setup.unpricedCount > 0 && ` (${setup.unpricedCount} item${setup.unpricedCount === 1 ? '' : 's'} unpriced)`}
+                  </>
+                )}
               </p>
             </div>
           )}
 
-          <div className="rounded-lg bg-amber-50 p-3 text-sm dark:bg-amber-950/40">
+          <div className="rounded-lg bg-accent/10 p-3 text-sm dark:bg-accent/10">
             <h3 className="flex items-center gap-1.5 font-semibold">
               Your scale-up path
               <HelpButton helpId="comp:generator-scaleup" label="Your scale-up path" />

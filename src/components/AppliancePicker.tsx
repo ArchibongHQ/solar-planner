@@ -58,7 +58,7 @@ function Stepper({
           aria-label={`Less ${label}`}
           onClick={onDown}
           disabled={downDisabled}
-          className="flex h-7 w-7 items-center justify-center rounded-md border border-stone-300 text-base leading-none hover:bg-stone-100 disabled:opacity-30 dark:border-stone-700 dark:hover:bg-stone-800"
+          className="flex h-11 w-11 items-center justify-center rounded-md border border-stone-300 text-base leading-none hover:bg-stone-100 disabled:opacity-30 sm:h-10 sm:w-10 dark:border-stone-700 dark:hover:bg-stone-800"
         >
           −
         </button>
@@ -70,7 +70,7 @@ function Stepper({
           type="button"
           aria-label={`More ${label}`}
           onClick={onUp}
-          className="flex h-7 w-7 items-center justify-center rounded-md border border-stone-300 text-base leading-none hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
+          className="flex h-11 w-11 items-center justify-center rounded-md border border-stone-300 text-base leading-none hover:bg-stone-100 sm:h-10 sm:w-10 dark:border-stone-700 dark:hover:bg-stone-800"
         >
           +
         </button>
@@ -108,7 +108,7 @@ export default function AppliancePicker(props: Props) {
   return (
     <section aria-label="Appliances" className="space-y-6">
       <div>
-        <h2 className="text-lg font-bold">What do you want to power?</h2>
+        <h2 className="text-lg font-semibold">What do you want to power?</h2>
         <p className="text-sm text-stone-600 dark:text-stone-400">
           {selectedCount + customOn} selected. Tap an appliance to switch it on or off,
           then set how many and how long they run.
@@ -140,8 +140,8 @@ export default function AppliancePicker(props: Props) {
                   key={a.id}
                   className={`rounded-xl border p-3 transition-colors ${
                     on
-                      ? 'border-amber-500/60 bg-amber-50 dark:border-amber-500/50 dark:bg-amber-950/30'
-                      : 'border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900'
+                      ? 'border-accent/50 bg-accent/10 dark:border-accent/50 dark:bg-accent/10'
+                      : 'border-stone-200 bg-white hover:bg-stone-100 dark:border-stone-800 dark:bg-stone-900 dark:hover:bg-stone-800'
                   }`}
                 >
                   <div className="flex items-start gap-2">
@@ -164,7 +164,7 @@ export default function AppliancePicker(props: Props) {
                     <span
                       aria-hidden
                       className={`mt-0.5 flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors ${
-                        on ? 'bg-amber-600' : 'bg-stone-300 dark:bg-stone-700'
+                        on ? 'bg-accent' : 'bg-stone-300 dark:bg-stone-700'
                       }`}
                     >
                       <span
@@ -238,7 +238,7 @@ export default function AppliancePicker(props: Props) {
                         </p>
                       )}
                       {RUN_ALONE[a.id] && (
-                        <p className="mt-1 flex items-start gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+                        <p className="mt-1 flex items-start gap-1 text-xs font-medium text-accent-ink dark:text-accent">
                           {RUN_ALONE[a.id]}
                           <HelpButton helpId="comp:run-alone" label="Run alone" />
                         </p>
@@ -247,7 +247,7 @@ export default function AppliancePicker(props: Props) {
                   )}
 
                   {minSystem && (
-                    <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-400">
+                    <p className="mt-2 text-xs font-medium text-accent-ink dark:text-accent">
                       Needs {minSystem.name} or bigger
                     </p>
                   )}
@@ -271,10 +271,10 @@ export default function AppliancePicker(props: Props) {
             {state.custom.map((c) => (
               <div
                 key={c.id}
-                className={`rounded-xl border p-3 ${
+                className={`rounded-xl border p-3 transition-colors ${
                   c.on
-                    ? 'border-amber-500/60 bg-amber-50 dark:border-amber-500/50 dark:bg-amber-950/30'
-                    : 'border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900'
+                    ? 'border-accent/50 bg-accent/10 dark:border-accent/50 dark:bg-accent/10'
+                    : 'border-stone-200 bg-white hover:bg-stone-100 dark:border-stone-800 dark:bg-stone-900 dark:hover:bg-stone-800'
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
@@ -366,14 +366,14 @@ export default function AppliancePicker(props: Props) {
                 type="checkbox"
                 checked={motor}
                 onChange={(e) => setMotor(e.target.checked)}
-                className="h-4 w-4 accent-amber-600"
+                className="h-4 w-4 accent-accent-ink dark:accent-accent"
               />
               Has a motor
             </label>
             <button
               type="button"
               onClick={addCustom}
-              className="rounded-md bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-700"
+              className="rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
             >
               Add
             </button>

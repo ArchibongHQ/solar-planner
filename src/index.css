@@ -5,6 +5,58 @@
 @theme {
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Neutrals — the ink ramp (Design Taste house ramp).
+     The app already speaks `stone-*` everywhere; the stone scale is
+     remapped here so every surface retints from this one place.
+     Light: page #F5F7FA, card #FFFFFF, raised #ECEFF4.
+     Dark: page #0B1120, card #111827, raised #1A2233 / #232F45. */
+  --color-stone-50: #f5f7fa;
+  --color-stone-100: #eceff4;
+  --color-stone-200: #d9dee8;
+  --color-stone-300: #b9c1d0;
+  --color-stone-400: #8a94a8;
+  --color-stone-500: #6b7487;
+  --color-stone-600: #4b5565;
+  --color-stone-700: #232f45;
+  --color-stone-800: #1a2233;
+  --color-stone-900: #111827;
+  --color-stone-950: #0b1120;
+
+  /* Accent — amber #FFB800 (house accent, from the World: noon sun).
+     Fills take dark text (#1A1400); thin lines and small text on light
+     take the darkened #8A6100; on dark, #FFB800 text is used directly. */
+  --color-accent: #ffb800;
+  --color-accent-hover: #e5a800;
+  --color-on-accent: #1a1400;
+  --color-accent-ink: #8a6100;
+}
+
+:root {
+  /* Chart + flow-diagram colours, light theme. Dark overrides below. */
+  --chart-solar: #b45309; /* amber-700: a 2px line in #FFB800 on white fails 3:1 */
+  --chart-load: #111827;
+  --chart-battery: #059669;
+  --chart-ac: #2563eb;
+  --chart-muted: #6b7487;
+  --chart-now: #111827;
+  --flow-node-bg: #ffffff;
+  --flow-node-text: #111827;
+  --flow-node-sub: #4b5565;
+  --flow-line: #6b7487;
+}
+
+.dark {
+  --chart-solar: #ffb800;
+  --chart-load: #e5e7eb;
+  --chart-battery: #34d399;
+  --chart-ac: #7ab8f5;
+  --chart-muted: #9aa4b2;
+  --chart-now: #e5e7eb;
+  --flow-node-bg: #1a2233;
+  --flow-node-text: #eef0f5;
+  --flow-node-sub: #a3a9b8;
+  --flow-line: #9aa4b2;
 }
 
 html {
@@ -16,7 +68,82 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* Slim, theme-aware range inputs */
+/* Figures are tabular — a value must never re-flow when it changes. */
+.font-mono {
+  font-variant-numeric: tabular-nums;
+}
+
+/* One focus ring, everywhere, 2px, offset 2px: accent-ink on light
+   surfaces (5.5:1 on white — amber #FFB800 is 1.73:1 there, below the
+   3:1 bar for focus indicators) and amber on dark, where it is 10.86:1. */
+:focus-visible {
+  outline: 2px solid var(--color-accent-ink);
+  outline-offset: 2px;
+}
+.dark :focus-visible {
+  outline-color: var(--color-accent);
+}
+
+/* The signature: the sun disc. A small amber disc, used in the
+   wordmark (header + footer) and nowhere else. */
+.sun-disc {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  flex: none;
+  border-radius: 9999px;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 35%, transparent);
+}
+
+/* Value-change flash, 150ms — the live clock on the Dashboard.
+   Opacity only (a background-color flash would break the
+   transform/opacity rule); the clock briefly dims and returns. */
+@keyframes value-flash {
+  from {
+    opacity: 0.35;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.flash {
+  animation: value-flash 150ms ease-out;
+  border-radius: 4px;
+}
+
+/* Slim, theme-aware range inputs. */
 input[type="range"] {
-  accent-color: #d97706;
+  accent-color: var(--color-accent-ink);
+}
+.dark input[type="range"] {
+  accent-color: var(--color-accent);
+}
+
+/* Energy-flow lines: a slow dash drift while the flow is live.
+   Justified motion (it says the energy is moving now); gated behind
+   reduced-motion and fine pointers like everything else. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .flow-line {
+    stroke-dasharray: 6 6;
+    animation: dashmove 1s linear infinite;
+  }
+}
+@keyframes dashmove {
+  to {
+    stroke-dashoffset: -12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+  html {
+    scroll-behavior: auto;
+  }
 }

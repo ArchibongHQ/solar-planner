@@ -39,7 +39,7 @@ export default function MoneyTab(props: Props) {
   return (
     <div className="space-y-8">
       <section>
-        <h2 className="text-lg font-bold">What it saves</h2>
+        <h2 className="text-lg font-semibold">What it saves</h2>
         <p className="text-sm text-stone-600 dark:text-stone-400">
           {systemName} at ₦{price.toFixed(2)} per kWh. Solar covers{' '}
           {Math.round(money.solarCoverage * 100)}% of the bill — a little grid
@@ -47,19 +47,19 @@ export default function MoneyTab(props: Props) {
         </p>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div className="rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-800 dark:bg-stone-900">
-            <div className="font-mono text-lg font-bold">{naira(money.gridMonthly)}</div>
+            <div className="font-mono text-lg font-medium">{naira(money.gridMonthly)}</div>
             <div className="text-xs text-stone-500 dark:text-stone-400">Grid cost / month now</div>
           </div>
           <div className="rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-800 dark:bg-stone-900">
-            <div className="font-mono text-lg font-bold">{naira(money.solarMonthlySaving)}</div>
+            <div className="font-mono text-lg font-medium">{naira(money.solarMonthlySaving)}</div>
             <div className="text-xs text-stone-500 dark:text-stone-400">Saved / month with solar</div>
           </div>
           <div className="rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-800 dark:bg-stone-900">
-            <div className="font-mono text-lg font-bold">{naira(installedTotal)}</div>
+            <div className="font-mono text-lg font-medium">{naira(installedTotal)}</div>
             <div className="text-xs text-stone-500 dark:text-stone-400">Installed cost</div>
           </div>
           <div className="rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-800 dark:bg-stone-900">
-            <div className="font-mono text-lg font-bold">
+            <div className="font-mono text-lg font-medium">
               {money.paybackYears == null ? '—' : `${money.paybackYears.toFixed(1)} yrs`}
             </div>
             <div className="text-xs text-stone-500 dark:text-stone-400">Payback</div>
@@ -78,7 +78,7 @@ export default function MoneyTab(props: Props) {
 
       {shifts.length > 0 && (
         <section>
-          <h2 className="text-lg font-bold">Use the sun, shrink the battery</h2>
+          <h2 className="text-lg font-semibold">Use the sun, shrink the battery</h2>
           <p className="text-sm text-stone-600 dark:text-stone-400">
             Power used in the daytime comes straight from the panels. Power used
             at night has to be stored first — and storage is the expensive part.
@@ -108,7 +108,7 @@ export default function MoneyTab(props: Props) {
       )}
 
       <section>
-        <h2 className="text-lg font-bold">Year by year</h2>
+        <h2 className="text-lg font-semibold">Year by year</h2>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[480px] text-sm">
             <thead>
@@ -127,7 +127,7 @@ export default function MoneyTab(props: Props) {
                   <td className="py-1.5 pr-2 font-mono">
                     {naira(y.solarCost)}
                     {y.year === money.batteryReplacementYear && (
-                      <span className="ml-1 text-xs text-amber-700 dark:text-amber-400">
+                      <span className="ml-1 text-xs text-accent-ink dark:text-accent">
                         · new battery
                       </span>
                     )}

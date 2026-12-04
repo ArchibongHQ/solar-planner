@@ -47,3 +47,40 @@ describe('report HTML escaping (finding 1)', () => {
     expect(html).toContain('&lt;script&gt;alert(1)&lt;/script&gt;');
   });
 });
+
+describe('schedule names are escaped exactly once (finding A6)', () => {
+  it('does not double-escape a schedule step name with &', () => {
+    const state = {
+      ...defaultState(),
+      custom: [
+        {
+          id: 'own1',
+          name: 'A & B',
+          watts: 100,
+          qty: 1,
+          hours: 2,
+          motor: false,
+          on: true,
+        },
+      ],
+      schedule: {
+        enabled: true,
+        steps: [{ id: 'step-1', items: ['own1'], window: 'solar' as const }],
+      },
+    };
+    const load = calcLoad([
+      {
+        id: 'own1',
+        name: 'A & B',
+        watts: 100,
+        qty: 1,
+        hoursPerDay: 2,
+        kwhPerDay: null,
+        surgeWatts: 0,
+      },
+    ]);
+    const html = buildReportHtml(state, load, null, null, 1000);
+    expect(html).toContain('A &amp; B');
+    expect(html).not.toContain('A &amp;amp; B');
+  });
+});

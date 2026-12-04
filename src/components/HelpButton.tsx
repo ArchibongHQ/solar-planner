@@ -87,13 +87,13 @@ function HelpModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
-          <h2 className="text-lg font-bold">{title}</h2>
+          <h2 className="text-lg font-semibold">{title}</h2>
           <button
             ref={closeRef}
             type="button"
             onClick={onClose}
             aria-label="Close help"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-stone-300 text-base leading-none hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone-300 text-base leading-none hover:bg-stone-100 sm:h-10 sm:w-10 dark:border-stone-700 dark:hover:bg-stone-800"
           >
             ✕
           </button>
@@ -152,7 +152,7 @@ export default function HelpButton({
         type="button"
         aria-label={`About ${label}`}
         onClick={() => setOpen(true)}
-        className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-stone-300 text-xs font-bold text-stone-500 hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-2 focus-visible:outline-amber-600 dark:border-stone-600 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-200"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-stone-300 text-xs font-semibold text-stone-500 hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-2 focus-visible:outline-accent-ink dark:border-stone-600 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-200 dark:focus-visible:outline-accent"
       >
         ?
       </button>

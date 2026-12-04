@@ -4,7 +4,7 @@ Pick your appliances and budget, and find the solar design that fits your
 Nigerian home — with honest prices, a right-sized build (not just fixed
 tiers), and the payback story.
 
-Built by **Peter Archibong** (Defter Technologies). No account, no tracking,
+Built by **Peter Archibong**. No account, no tracking,
 no backend: every sum runs on your own device, and your entries are never
 collected or stored.
 

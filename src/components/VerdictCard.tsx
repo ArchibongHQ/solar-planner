@@ -63,7 +63,7 @@ export default function VerdictCard(props: Props) {
           <p className="text-xs font-semibold tracking-wide text-stone-500 uppercase dark:text-stone-400">
             Your system
           </p>
-          <h2 className="mt-1 text-2xl font-bold">Tick an appliance to begin</h2>
+          <h2 className="mt-1 text-2xl font-semibold">Tick an appliance to begin</h2>
           <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
             Pick what you want to power and the planner will find the smallest
             system that covers it — and what it costs.
@@ -76,7 +76,7 @@ export default function VerdictCard(props: Props) {
           <p className="text-xs font-semibold tracking-wide text-red-600 uppercase dark:text-red-400">
             Bigger than this guide covers
           </p>
-          <h2 className="mt-1 text-2xl font-bold">Out of scope</h2>
+          <h2 className="mt-1 text-2xl font-semibold">Out of scope</h2>
           <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
             The largest design here is {largest ? `${largest.name} (${largest.inverterKw} kW, ${largest.batteryKwh} kWh, ${largest.pvKwp} kWp)` : 'the largest design'}. Your load needs more than
             that. Above 16 kW, or for three-phase, ask an installer for a custom
@@ -86,7 +86,7 @@ export default function VerdictCard(props: Props) {
             <ul className="mt-3 space-y-1 text-sm">
               {suggestions.map((s, i) => (
                 <li key={i} className="flex gap-2">
-                  <span aria-hidden className="text-amber-600">→</span>
+                  <span aria-hidden className="text-accent-ink dark:text-accent">→</span>
                   <span>{s}</span>
                 </li>
               ))}
@@ -101,7 +101,7 @@ export default function VerdictCard(props: Props) {
             Smallest system that covers it
           </p>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
-            <h2 className="text-2xl font-bold">{verdict.name}</h2>
+            <h2 className="text-2xl font-semibold">{verdict.name}</h2>
             <span className="text-sm text-stone-500 dark:text-stone-400">{verdict.tag}</span>
             <HelpButton helpId={`system:${verdict.id}`} label={verdict.name} />
           </div>
@@ -113,15 +113,15 @@ export default function VerdictCard(props: Props) {
 
           <div className="mt-4 grid grid-cols-3 gap-2 text-center">
             <div className="rounded-lg bg-stone-100 p-2 dark:bg-stone-800">
-              <div className="font-mono text-lg font-bold">{fmt(load.peakW)}</div>
+              <div className="font-mono text-lg font-medium">{fmt(load.peakW)}</div>
               <div className="text-xs text-stone-500 dark:text-stone-400">W peak</div>
             </div>
             <div className="rounded-lg bg-stone-100 p-2 dark:bg-stone-800">
-              <div className="font-mono text-lg font-bold">{fmt(load.surgeW)}</div>
+              <div className="font-mono text-lg font-medium">{fmt(load.surgeW)}</div>
               <div className="text-xs text-stone-500 dark:text-stone-400">W surge</div>
             </div>
             <div className="rounded-lg bg-stone-100 p-2 dark:bg-stone-800">
-              <div className="font-mono text-lg font-bold">{load.dailyKwh.toFixed(1)}</div>
+              <div className="font-mono text-lg font-medium">{load.dailyKwh.toFixed(1)}</div>
               <div className="text-xs text-stone-500 dark:text-stone-400">kWh / day</div>
             </div>
           </div>
@@ -146,7 +146,7 @@ export default function VerdictCard(props: Props) {
             </div>
             <div className="relative mt-1 h-3 overflow-visible rounded-full bg-stone-200 dark:bg-stone-700">
               <div
-                className={`h-full rounded-full ${overBudget ? 'bg-red-500' : 'bg-amber-500'}`}
+                className={`h-full rounded-full ${overBudget ? 'bg-red-500' : 'bg-accent'}`}
                 style={{ width: `${Math.min(100, ((equipmentTotal ?? 0) / maxBar) * 100)}%` }}
               />
               <div
@@ -218,7 +218,7 @@ export default function VerdictCard(props: Props) {
           </p>
 
           {whySmaller && (
-            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-sm dark:bg-amber-950/40">
+            <p className="mt-3 rounded-lg bg-accent/10 px-3 py-2 text-sm dark:bg-accent/10">
               <strong>Why not {systems[verdictIdx - 1].name}?</strong> {whySmaller}
             </p>
           )}
@@ -231,7 +231,7 @@ export default function VerdictCard(props: Props) {
             <ul className="mt-3 space-y-1 text-sm">
               {suggestions.map((s, i) => (
                 <li key={i} className="flex gap-2">
-                  <span aria-hidden className="text-amber-600">→</span>
+                  <span aria-hidden className="text-accent-ink dark:text-accent">→</span>
                   <span>{s}</span>
                 </li>
               ))}
@@ -241,7 +241,7 @@ export default function VerdictCard(props: Props) {
           <button
             type="button"
             onClick={() => onOpenSystem(verdict.id)}
-            className="mt-4 w-full rounded-lg bg-amber-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-amber-700"
+            className="mt-4 w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
           >
             Open the {verdict.name} dashboard →
           </button>

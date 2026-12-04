@@ -31,15 +31,15 @@ function FlowDiagram({ system }: { system: SystemSpec }) {
     >
       <defs>
         <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
-          <path d="M0,0 L8,4 L0,8 z" fill="#78716c" />
+          <path d="M0,0 L8,4 L0,8 z" fill="var(--flow-line, #6b7487)" />
         </marker>
       </defs>
       {[
-        { x: 20, label: 'Sun', sub: `${system.panels} panel${system.panels === 1 ? '' : 's'}`, color: '#d97706' },
-        { x: 150, label: 'Panels', sub: `${system.pvKwp} kWp`, color: '#d97706' },
-        { x: 280, label: 'Inverter', sub: `${system.inverterKw} kW`, color: '#0f766e' },
-        { x: 410, label: 'Battery', sub: `${system.batteryKwh} kWh`, color: '#0d9488' },
-        { x: 540, label: 'Home', sub: 'your loads', color: '#6d28d9' },
+        { x: 20, label: 'Sun', sub: `${system.panels} panel${system.panels === 1 ? '' : 's'}`, color: 'var(--chart-solar, #b45309)' },
+        { x: 150, label: 'Panels', sub: `${system.pvKwp} kWp`, color: 'var(--chart-solar, #b45309)' },
+        { x: 280, label: 'Inverter', sub: `${system.inverterKw} kW`, color: 'var(--chart-ac, #2563eb)' },
+        { x: 410, label: 'Battery', sub: `${system.batteryKwh} kWh`, color: 'var(--chart-battery, #059669)' },
+        { x: 540, label: 'Home', sub: 'your loads', color: 'var(--chart-load, #111827)' },
       ].map((n, i, arr) => (
         <g key={n.label}>
           {i < arr.length - 1 && (
@@ -48,21 +48,21 @@ function FlowDiagram({ system }: { system: SystemSpec }) {
               y1="85"
               x2={arr[i + 1].x - 8}
               y2="85"
-              stroke="#78716c"
+              stroke="var(--flow-line, #6b7487)"
               strokeWidth="2"
               markerEnd="url(#arr)"
             />
           )}
-          <rect x={n.x} y="55" width="78" height="60" rx="10" fill="#fafaf9" stroke={n.color} strokeWidth="2" />
-          <text x={n.x + 39} y="82" textAnchor="middle" fontSize="13" fontWeight="700" fill="#1c1917">
+          <rect x={n.x} y="55" width="78" height="60" rx="10" fill="var(--flow-node-bg, #ffffff)" stroke={n.color} strokeWidth="2" />
+          <text x={n.x + 39} y="82" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--flow-node-text, #111827)">
             {n.label}
           </text>
-          <text x={n.x + 39} y="100" textAnchor="middle" fontSize="11" fill="#57534e">
+          <text x={n.x + 39} y="100" textAnchor="middle" fontSize="11" fill="var(--flow-node-sub, #4b5565)">
             {n.sub}
           </text>
         </g>
       ))}
-      <text x="320" y="150" textAnchor="middle" fontSize="12" fill="#57534e">
+      <text x="320" y="150" textAnchor="middle" fontSize="12" fill="var(--chart-muted, #6b7487)">
         {isKit
           ? 'Plug-in kit: the panel plugs straight into the power station. Nothing else to wire.'
           : 'Panels charge the battery by day; the battery carries the home after sunset.'}
@@ -154,7 +154,7 @@ export default function SystemDashboard(props: Props) {
 
       {system.kind === 'scope' ? (
         <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
-          <h2 className="flex items-center gap-2 text-lg font-bold">
+          <h2 className="flex items-center gap-2 text-lg font-semibold">
             Larger — above 16 kW
             <HelpButton helpId="system:xl" label="Larger" />
           </h2>
@@ -166,7 +166,7 @@ export default function SystemDashboard(props: Props) {
       ) : (
         <>
           <div>
-            <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold">
+            <h2 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
               {system.name}{' '}
               <span className="text-base font-normal text-stone-500 dark:text-stone-400">· {system.tag}</span>
               <HelpButton helpId={`system:${system.id}`} label={system.name} />
@@ -183,7 +183,7 @@ export default function SystemDashboard(props: Props) {
           </div>
 
           {system.kind === 'kit' && (
-            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm dark:bg-amber-950/40">
+            <p className="rounded-lg bg-accent/10 px-3 py-2 text-sm dark:bg-accent/10">
               <strong>Clipping, stated plainly:</strong> the panel is 650 W but
               this unit only accepts 500 W of solar, so about 150 W is left on
               the table in strong sun. That is the trade for a plug-in kit.
@@ -249,11 +249,11 @@ export default function SystemDashboard(props: Props) {
                           <HelpButton helpId={`part:${p.priceId}`} label={entry?.name ?? p.priceId} />
                         </span>
                         <span className="block text-xs text-stone-500 dark:text-stone-400">
-                          {entry?.plain} · {entry ? naira(entry.price) + ' each' : ''}
+                          {entry ? `${entry.plain} · ${naira(entry.price)} each` : 'Not priced'}
                         </span>
                       </td>
                       <td className="py-1.5 text-right font-mono">
-                        {naira((entry?.price ?? 0) * p.qty)}
+                        {entry ? naira(entry.price * p.qty) : 'Not priced'}
                       </td>
                     </tr>
                   );

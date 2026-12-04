@@ -132,7 +132,7 @@ export default function ScheduleBuilder(props: Props) {
     <section aria-label="Run one after the other" className="space-y-3 rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h2 className="flex items-center gap-1.5 text-lg font-bold">
+          <h2 className="flex items-center gap-1.5 text-lg font-semibold">
             Run one after the other
             <HelpButton helpId="comp:schedule" label="Run one after the other" />
           </h2>
@@ -149,7 +149,7 @@ export default function ScheduleBuilder(props: Props) {
             onChange={(e) =>
               props.onScheduleChange({ enabled: e.target.checked, steps: schedule.steps })
             }
-            className="h-5 w-5 accent-amber-600"
+            className="h-5 w-5 accent-accent-ink dark:accent-accent"
           />
           On
         </label>
@@ -166,7 +166,7 @@ export default function ScheduleBuilder(props: Props) {
         <button
           type="button"
           onClick={props.onApplyPreset}
-          className="rounded-md bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-700"
+          className="rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
         >
           Use the recommended sequence
         </button>
@@ -183,7 +183,7 @@ export default function ScheduleBuilder(props: Props) {
               key={step.id}
               className="flex flex-wrap items-center gap-2 rounded-lg border border-stone-200 p-2.5 dark:border-stone-800"
             >
-              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-amber-100 text-sm font-bold text-amber-800 dark:bg-amber-900 dark:text-amber-200">
+              <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm font-semibold text-accent-ink dark:bg-accent/15 dark:text-accent">
                 {i + 1}
               </span>
               <span className="min-w-0 flex-1">
@@ -258,7 +258,7 @@ export default function ScheduleBuilder(props: Props) {
                         aria-label={`One hour less for ${nameOf(id)}`}
                         onClick={() => props.onHours(id, -1)}
                         disabled={hoursNow <= 0.5}
-                        className="flex h-6 w-6 items-center justify-center rounded border border-stone-300 hover:bg-stone-100 disabled:opacity-30 dark:border-stone-700 dark:hover:bg-stone-800"
+                        className="flex h-11 w-11 items-center justify-center rounded border border-stone-300 hover:bg-stone-100 disabled:opacity-30 sm:h-10 sm:w-10 dark:border-stone-700 dark:hover:bg-stone-800"
                       >
                         −
                       </button>
@@ -267,7 +267,7 @@ export default function ScheduleBuilder(props: Props) {
                         type="button"
                         aria-label={`One hour more for ${nameOf(id)}`}
                         onClick={() => props.onHours(id, 1)}
-                        className="flex h-6 w-6 items-center justify-center rounded border border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
+                        className="flex h-11 w-11 items-center justify-center rounded border border-stone-300 hover:bg-stone-100 sm:h-10 sm:w-10 dark:border-stone-700 dark:hover:bg-stone-800"
                       >
                         +
                       </button>
@@ -335,7 +335,7 @@ export default function ScheduleBuilder(props: Props) {
             type="button"
             onClick={add}
             disabled={!addFirst || addAllowed.length === 0}
-            className="rounded-md bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-40"
+            className="rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40"
           >
             Add step
           </button>
@@ -343,7 +343,7 @@ export default function ScheduleBuilder(props: Props) {
       )}
 
       {schedule.enabled && schedule.steps.length > 0 && (
-        <div className="rounded-lg bg-amber-50 p-3 text-sm dark:bg-amber-950/40">
+        <div className="rounded-lg bg-accent/10 p-3 text-sm dark:bg-accent/10">
           <p className="font-semibold">
             Peak with the schedule: {fmt(seqPeak)} W (was {fmt(load.peakW)} W running
             everything at once)

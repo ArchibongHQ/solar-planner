@@ -63,7 +63,7 @@ function Card({
 
 function Big({ value, unit }: { value: string; unit: string }) {
   return (
-    <p className="font-mono text-2xl font-bold">
+    <p className="font-mono text-2xl font-medium">
       {value} <span className="text-sm font-medium text-stone-500 dark:text-stone-400">{unit}</span>
     </p>
   );
@@ -88,13 +88,12 @@ function FlowStrip({
   const loadOn = loadKw > 0.01;
   return (
     <div className="rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
-      <style>{`.flow-line{stroke-dasharray:6 6;animation:dashmove 1s linear infinite}@keyframes dashmove{to{stroke-dashoffset:-12}}`}</style>
       <svg viewBox="0 0 640 120" role="img" aria-label="Energy flow right now" className="w-full">
         {[
-          { x: 30, label: 'Solar panels', sub: `${solarKw.toFixed(2)} kW`, color: '#d97706' },
-          { x: 190, label: 'Inverter', sub: 'hybrid', color: '#2563eb' },
-          { x: 350, label: 'Battery', sub: batteryKw > 0.01 ? 'charging' : batteryKw < -0.01 ? 'discharging' : 'idle', color: '#0d9488' },
-          { x: 510, label: 'Home', sub: `${loadKw.toFixed(2)} kW`, color: '#6d28d9' },
+          { x: 30, label: 'Solar panels', sub: `${solarKw.toFixed(2)} kW`, color: 'var(--chart-solar, #b45309)' },
+          { x: 190, label: 'Inverter', sub: 'hybrid', color: 'var(--chart-ac, #2563eb)' },
+          { x: 350, label: 'Battery', sub: batteryKw > 0.01 ? 'charging' : batteryKw < -0.01 ? 'discharging' : 'idle', color: 'var(--chart-battery, #059669)' },
+          { x: 510, label: 'Home', sub: `${loadKw.toFixed(2)} kW`, color: 'var(--chart-load, #111827)' },
         ].map((n, i, arr) => (
           <g key={n.label}>
             {i < arr.length - 1 && (
@@ -115,17 +114,17 @@ function FlowStrip({
                 }
               />
             )}
-            <rect x={n.x} y="25" width="82" height="60" rx="10" fill="#fafaf9" stroke={n.color} strokeWidth="2" />
-            <text x={n.x + 41} y="52" textAnchor="middle" fontSize="12" fontWeight="700" fill="#1c1917">
+            <rect x={n.x} y="25" width="82" height="60" rx="10" fill="var(--flow-node-bg, #ffffff)" stroke={n.color} strokeWidth="2" />
+            <text x={n.x + 41} y="52" textAnchor="middle" fontSize="12" fontWeight="700" fill="var(--flow-node-text, #111827)">
               {n.label}
             </text>
-            <text x={n.x + 41} y="70" textAnchor="middle" fontSize="11" fill="#57534e">
+            <text x={n.x + 41} y="70" textAnchor="middle" fontSize="11" fill="var(--flow-node-sub, #4b5565)">
               {n.sub}
             </text>
           </g>
         ))}
-        <text x="320" y="110" textAnchor="middle" fontSize="12" fill="#57534e">
-          Orange is DC from the panels, blue is AC from the inverter, teal is the battery.
+        <text x="320" y="110" textAnchor="middle" fontSize="12" fill="var(--chart-muted, #6b7487)">
+          Amber is DC from the panels, blue is AC from the inverter, green is the battery.
         </text>
       </svg>
     </div>
@@ -144,7 +143,7 @@ function PowerChart({
     0.5,
     ...sim.steps.map((s) => Math.max(s.solarKw, s.loadKw, Math.abs(s.batteryKw))),
   );
-  const x = (m: number) => (m / 1440) * CHART_W;
+  const x = (m: number) => 52 + (m / 1440) * (CHART_W - 52);
   const y = (kw: number) =>
     CHART_PAD_TOP + ((maxAbs - kw) / (2 * maxAbs)) * (CHART_H - CHART_PAD_TOP - CHART_PAD_BOTTOM);
   const line = (pick: (s: (typeof sim.steps)[number]) => number) =>
@@ -156,22 +155,22 @@ function PowerChart({
       aria-label="Solar, load and battery power through the day"
       className="w-full"
     >
-      <line x1="0" y1={y(0)} x2={CHART_W} y2={y(0)} stroke="#78716c" strokeWidth="1" />
-      <text x="4" y={y(maxAbs) + 12} fontSize="11" fill="#78716c">
+      <line x1="52" y1={y(0)} x2={CHART_W} y2={y(0)} stroke="var(--chart-muted, #6b7487)" strokeWidth="1" />
+      <text x="2" y={y(maxAbs) + 12} fontSize="11" fill="var(--chart-muted, #6b7487)">
         {maxAbs.toFixed(1)} kW
       </text>
-      <text x="4" y={y(0) - 4} fontSize="11" fill="#78716c">
+      <text x="2" y={y(0) - 4} fontSize="11" fill="var(--chart-muted, #6b7487)">
         0
       </text>
-      <text x="4" y={y(-maxAbs) + 12} fontSize="11" fill="#78716c">
+      <text x="2" y={y(-maxAbs) + 12} fontSize="11" fill="var(--chart-muted, #6b7487)">
         −{maxAbs.toFixed(1)} kW
       </text>
-      <polyline points={line((s) => s.solarKw)} fill="none" stroke="#d97706" strokeWidth="2" />
-      <polyline points={line((s) => s.loadKw)} fill="none" stroke="#6d28d9" strokeWidth="2" />
-      <polyline points={line((s) => s.batteryKw)} fill="none" stroke="#0d9488" strokeWidth="2" />
-      <line x1={x(minute)} y1={CHART_PAD_TOP} x2={x(minute)} y2={CHART_H - CHART_PAD_BOTTOM} stroke="#1c1917" strokeWidth="1" strokeDasharray="4 3" />
+      <polyline points={line((s) => s.solarKw)} fill="none" stroke="var(--chart-solar, #b45309)" strokeWidth="2" />
+      <polyline points={line((s) => s.loadKw)} fill="none" stroke="var(--chart-load, #111827)" strokeWidth="2" />
+      <polyline points={line((s) => s.batteryKw)} fill="none" stroke="var(--chart-battery, #059669)" strokeWidth="2" />
+      <line x1={x(minute)} y1={CHART_PAD_TOP} x2={x(minute)} y2={CHART_H - CHART_PAD_BOTTOM} stroke="var(--chart-now, #111827)" strokeWidth="1" strokeDasharray="4 3" />
       {[0, 360, 720, 1080, 1440].map((m) => (
-        <text key={m} x={x(m)} y={CHART_H - 8} textAnchor="middle" fontSize="11" fill="#78716c">
+        <text key={m} x={x(m)} y={CHART_H - 8} textAnchor="middle" fontSize="11" fill="var(--chart-muted, #6b7487)">
           {clockLabel(m)}
         </text>
       ))}
@@ -224,7 +223,7 @@ export default function Dashboard(props: Props) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl font-bold">
+        <h2 className="text-xl font-semibold">
           Dashboard — a simulated day on {system.name}
         </h2>
         <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
@@ -234,7 +233,7 @@ export default function Dashboard(props: Props) {
           sun hours.
         </p>
         {outOfScope && (
-          <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-sm dark:bg-amber-950/40">
+          <p className="mt-2 rounded-lg bg-accent/10 px-3 py-2 text-sm dark:bg-accent/10">
             No named system fits this load, so the dashboard shows the largest
             design. Expect shortfalls below — pick a smaller load on the
             Planner tab, or ask an installer for a custom design.
@@ -259,12 +258,29 @@ export default function Dashboard(props: Props) {
           <button
             type="button"
             onClick={() => setPlaying((p) => !p)}
-            className="rounded-lg bg-amber-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-amber-700"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-accent px-4 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover sm:min-h-10"
           >
-            {playing ? '❚❚ Pause' : '▶ Play the day'}
+            {playing ? (
+              <>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="6" y="4" width="4" height="16" rx="1" />
+                  <rect x="14" y="4" width="4" height="16" rx="1" />
+                </svg>
+                Pause
+              </>
+            ) : (
+              <>
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+                Play the day
+              </>
+            )}
           </button>
-          <p className="font-mono text-2xl font-bold" aria-live="polite">
-            {clockLabel(minute)}
+          <p className="font-mono text-2xl font-medium" aria-live="polite">
+            <span key={minute} className="flash">
+              {clockLabel(minute)}
+            </span>
           </p>
           <p className="text-sm text-stone-500 dark:text-stone-400">
             1 second ≈ 10 simulated minutes
@@ -296,16 +312,16 @@ export default function Dashboard(props: Props) {
       >
         <div className="rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-800 dark:bg-stone-900">
           <p className="text-xs font-semibold text-stone-500 uppercase dark:text-stone-400">Left today</p>
-          <p className="font-mono text-lg font-bold">{leftTodayKwh.toFixed(2)} kWh of sun left</p>
+          <p className="font-mono text-lg font-medium">{leftTodayKwh.toFixed(2)} kWh of sun left</p>
         </div>
         <div className="rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-800 dark:bg-stone-900">
           <p className="text-xs font-semibold text-stone-500 uppercase dark:text-stone-400">Tomorrow</p>
-          <p className="font-mono text-lg font-bold">{sim.solarKwh.toFixed(2)} kWh expected</p>
+          <p className="font-mono text-lg font-medium">{sim.solarKwh.toFixed(2)} kWh expected</p>
           <p className="text-xs text-stone-500 dark:text-stone-400">Same sun hours as today.</p>
         </div>
         <div className="rounded-xl border border-stone-200 bg-white p-3 dark:border-stone-800 dark:bg-stone-900">
           <p className="text-xs font-semibold text-stone-500 uppercase dark:text-stone-400">Grid limit</p>
-          <p className="font-mono text-lg font-bold">0 kW — off-grid</p>
+          <p className="font-mono text-lg font-medium">0 kW — off-grid</p>
           <p className="text-xs text-stone-500 dark:text-stone-400">No grid import in this plan.</p>
         </div>
       </section>
@@ -325,9 +341,9 @@ export default function Dashboard(props: Props) {
             role="tab"
             aria-selected={view === v.id}
             onClick={() => setView(v.id)}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium ${
+            className={`min-h-11 rounded-lg px-3 py-1.5 text-sm font-medium sm:min-h-10 ${
               view === v.id
-                ? 'bg-amber-600 text-white'
+                ? 'bg-accent text-on-accent'
                 : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800'
             }`}
           >
@@ -340,7 +356,7 @@ export default function Dashboard(props: Props) {
         <>
           <FlowStrip solarKw={step.solarKw} batteryKw={step.batteryKw} loadKw={step.loadKw} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <Card title="Solar panels" accent="#d97706" helpId="comp:panels">
+            <Card title="Solar panels" accent="var(--chart-solar)" helpId="comp:panels">
               <Big value={step.solarKw.toFixed(2)} unit="kW now" />
               <Small>
                 {step.solarKwhSoFar.toFixed(2)} kWh so far · {system.pvKwp} kWp · {system.panels} panels
@@ -348,7 +364,7 @@ export default function Dashboard(props: Props) {
               <Small>Day total {sim.solarKwh.toFixed(2)} kWh at {sunHours.toFixed(1)} sun hours.</Small>
             </Card>
 
-            <Card title="Battery" accent="#0d9488" helpId="comp:battery">
+            <Card title="Battery" accent="var(--chart-battery)" helpId="comp:battery">
               <Big value={`${Math.round(step.socPct)}`} unit="% charge" />
               <div
                 className="h-2.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800"
@@ -359,7 +375,7 @@ export default function Dashboard(props: Props) {
                 aria-label="Battery charge"
               >
                 <div
-                  className="h-full rounded-full bg-teal-600"
+                  className="h-full rounded-full bg-emerald-600"
                   style={{ width: `${step.socPct}%` }}
                 />
               </div>
@@ -377,7 +393,7 @@ export default function Dashboard(props: Props) {
               </Small>
             </Card>
 
-            <Card title="Inverters" accent="#2563eb" helpId="comp:inverter">
+            <Card title="Inverters" accent="var(--chart-ac)" helpId="comp:inverter">
               <Big value={inverterKwNow.toFixed(2)} unit="kW output" />
               <Small>{inverterName}</Small>
               <Small>
@@ -386,7 +402,7 @@ export default function Dashboard(props: Props) {
               </Small>
             </Card>
 
-            <Card title="Loads" accent="#6d28d9" helpId="comp:loads">
+            <Card title="Loads" accent="var(--chart-load)" helpId="comp:loads">
               <Big value={step.loadKw.toFixed(2)} unit="kW now" />
               <Small>{step.loadKwhSoFar.toFixed(2)} kWh so far today.</Small>
               <Small>
@@ -394,13 +410,13 @@ export default function Dashboard(props: Props) {
               </Small>
             </Card>
 
-            <Card title="Grid" accent="#475569" helpId="comp:grid">
+            <Card title="Grid" accent="var(--chart-muted)" helpId="comp:grid">
               <Big value="Off" unit="" />
               <Small>Planned as off-grid — no grid connection in this design.</Small>
               <Small>Grid limit: 0 kW. Nothing is imported, nothing exported.</Small>
             </Card>
 
-            <Card title="EV charger" accent="#0891b2" helpId="comp:ev">
+            <Card title="EV charger" accent="var(--chart-ac)" helpId="comp:ev">
               {ev ? (
                 <>
                   <Big
@@ -428,7 +444,7 @@ export default function Dashboard(props: Props) {
         <section className="rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
           <h3 className="font-semibold">Power through the day</h3>
           <p className="text-sm text-stone-600 dark:text-stone-400">
-            Solar (amber) and load (violet) above the line; battery (teal)
+            Solar (amber) and load (ink) above the line; battery (green)
             above the line while charging, below it while discharging. The
             dashed line is {clockLabel(minute)}.
           </p>
@@ -436,9 +452,9 @@ export default function Dashboard(props: Props) {
             <PowerChart sim={sim} minute={minute} />
           </div>
           <p className="mt-2 flex flex-wrap gap-4 text-sm">
-            <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-amber-600" />Solar {step.solarKw.toFixed(2)} kW</span>
-            <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-violet-700" />Load {step.loadKw.toFixed(2)} kW</span>
-            <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full bg-teal-600" />Battery {step.batteryKw >= 0 ? '+' : ''}{step.batteryKw.toFixed(2)} kW</span>
+            <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: 'var(--chart-solar)' }} />Solar {step.solarKw.toFixed(2)} kW</span>
+            <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: 'var(--chart-load)' }} />Load {step.loadKw.toFixed(2)} kW</span>
+            <span><i className="mr-1 inline-block h-2.5 w-2.5 rounded-full" style={{ background: 'var(--chart-battery)' }} />Battery {step.batteryKw >= 0 ? '+' : ''}{step.batteryKw.toFixed(2)} kW</span>
           </p>
         </section>
       )}

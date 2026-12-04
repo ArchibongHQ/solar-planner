@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   calcLoad,
   equipmentCost,
@@ -17,7 +17,7 @@ import {
   type PriceEntry,
   type PriceMap,
 } from './engine/optimizer';
-import { applySchedule, type Schedule, type WhenChoice } from './engine/schedule';
+import { applySchedule, removeItemFromSchedule, type Schedule, type WhenChoice } from './engine/schedule';
 import { pickableGenerators } from './engine/generator';
 import {
   recommendBosMode,
@@ -39,8 +39,10 @@ import {
   WHEN_OPTIONS,
   applyPresetSchedule,
   defaultState,
+  nextOwnId,
   nightShare,
   selectionsOf,
+  shareQuery,
   stateFromQuery,
   stateInfo,
   stateToQuery,
@@ -48,6 +50,7 @@ import {
   type PlannerState,
   type WhenId,
 } from './lib/planner';
+import { storageGet, storageSet } from './lib/storage';
 import { naira } from './lib/format';
 import { buildReportHtml } from './lib/report';
 import systemsData from './data/systems.json';
@@ -139,24 +142,32 @@ export default function App() {
     setBosChoices((prev) => ({ ...prev, [key]: c }));
   const [dark, setDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    const saved = window.localStorage.getItem('solar-planner-theme');
+    const saved = storageGet('solar-planner-theme');
     if (saved) return saved === 'dark';
     if (typeof window.matchMedia !== 'function') return false;
     return window.matchMedia('(prefers-color-scheme: dark)').matches;
   });
   const [copied, setCopied] = useState(false);
-  const ownCounter = useRef(1);
+  const [reportError, setReportError] = useState<string | null>(null);
 
   // Theme
   useEffect(() => {
     document.documentElement.classList.toggle('dark', dark);
-    window.localStorage.setItem('solar-planner-theme', dark ? 'dark' : 'light');
+    storageSet('solar-planner-theme', dark ? 'dark' : 'light');
   }, [dark]);
 
-  // Keep the shareable URL in step with the planner.
+  // Keep the shareable URL in step with the planner. A sandboxed
+  // iframe can refuse replaceState, and an over-long serialisation
+  // is not worth storing — either way the sync is skipped and the
+  // in-memory plan is unaffected.
   useEffect(() => {
-    const url = `${window.location.pathname}?${stateToQuery(planner)}`;
-    window.history.replaceState(null, '', url);
+    const query = shareQuery(planner);
+    if (query == null) return;
+    try {
+      window.history.replaceState(null, '', `${window.location.pathname}?${query}`);
+    } catch {
+      // The URL cannot be updated here — the plan itself is fine.
+    }
   }, [planner]);
 
   const selections = useMemo(() => selectionsOf(planner), [planner]);
@@ -315,14 +326,10 @@ export default function App() {
     setPlanner((s) => {
       const on = !s.sel[id]?.on;
       if (on) return { ...s, sel: { ...s.sel, [id]: { ...s.sel[id], on: true } } };
-      const steps = s.schedule.steps
-        .map((step) => ({ ...step, items: step.items.filter((x) => x !== id) }))
-        .filter((step) => step.items.length > 0)
-        .map((step, i) => ({ ...step, id: `step-${i + 1}` }));
       return {
         ...s,
         sel: { ...s.sel, [id]: { ...s.sel[id], on: false } },
-        schedule: { ...s.schedule, steps },
+        schedule: removeItemFromSchedule(s.schedule, id),
       };
     });
 
@@ -338,23 +345,35 @@ export default function App() {
     window.setTimeout(() => setCopied(false), 2000);
   };
   const downloadReport = () => {
-    const html = buildReportHtml(
-      planner,
-      load,
-      verdict,
-      verdict ? equipmentTotals[verdict.id] : null,
-      grid.monthlyCost,
-      verdict && verdictBosInput && verdictChoice
-        ? { choice: verdictChoice, input: verdictBosInput }
-        : null,
-    );
-    const blob = new Blob([html], { type: 'text/html' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'solar-plan.html';
-    a.click();
-    URL.revokeObjectURL(url);
+    setReportError(null);
+    try {
+      const html = buildReportHtml(
+        planner,
+        load,
+        verdict,
+        verdict ? equipmentTotals[verdict.id] : null,
+        grid.monthlyCost,
+        verdict && verdictBosInput && verdictChoice
+          ? { choice: verdictChoice, input: verdictBosInput }
+          : null,
+      );
+      const blob = new Blob([html], { type: 'text/html' });
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objectUrl;
+      a.download = 'solar-plan.html';
+      // The anchor must be in the document for the download to start
+      // in Firefox and Safari, and the object URL must outlive the
+      // click — revoking it synchronously aborts the download there.
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+    } catch {
+      setReportError(
+        'The report could not be downloaded in this browser — try the Copy link button instead.',
+      );
+    }
   };
   const whatsappText = verdict
     ? `My solar plan (${planner.state}): ${verdict.name} — ${verdict.inverterKw} kW, ${verdict.batteryKwh} kWh battery, ${verdict.pvKwp} kWp panels, about ${naira(equipmentTotals[verdict.id])} for ${load.dailyKwh.toFixed(1)} kWh/day. ${shareUrl}`
@@ -381,8 +400,9 @@ export default function App() {
       <header className="border-b border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4">
           <div>
-            <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-              Solar Planner <span className="text-amber-600">by ArchibongHQ</span>
+            <h1 className="flex items-center gap-2 text-2xl font-medium tracking-tight sm:text-3xl">
+              <span className="sun-disc" aria-hidden="true" />
+              Solar Planner <span className="text-accent-ink dark:text-accent">by ArchibongHQ</span>
             </h1>
             <p className="text-sm text-stone-600 dark:text-stone-400">
               Pick your appliances and budget, and find the solar design that fits your Nigerian home.
@@ -392,45 +412,74 @@ export default function App() {
             <button
               type="button"
               onClick={copyLink}
-              className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-100 sm:min-h-10 dark:border-stone-700 dark:hover:bg-stone-800"
             >
-              {copied ? '✓ Link copied' : 'Copy link'}
+              {copied ? (
+                <>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M4 12.5l5 5L20 6.5" />
+                  </svg>
+                  Link copied
+                </>
+              ) : (
+                'Copy link'
+              )}
             </button>
             <a
               href={`https://wa.me/?text=${encodeURIComponent(whatsappText)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-100 sm:min-h-10 dark:border-stone-700 dark:hover:bg-stone-800"
             >
               Share on WhatsApp
             </a>
             <button
               type="button"
               onClick={downloadReport}
-              className="rounded-lg bg-amber-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-700"
+              className="min-h-11 rounded-lg bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover sm:min-h-10"
             >
               Download report
             </button>
+            {reportError && (
+              <p role="alert" className="w-full text-sm text-red-600 dark:text-red-400">
+                {reportError}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => setDark((d) => !d)}
               aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-medium hover:bg-stone-100 sm:min-h-10 dark:border-stone-700 dark:hover:bg-stone-800"
             >
-              {dark ? '☀ Light' : '☾ Dark'}
+              {dark ? (
+                <>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="4" />
+                    <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+                  </svg>
+                  Light
+                </>
+              ) : (
+                <>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z" />
+                  </svg>
+                  Dark
+                </>
+              )}
             </button>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 pb-2" aria-label="Sections">
+        <nav className="mx-auto flex max-w-5xl flex-wrap gap-1.5 px-4 pb-3" aria-label="Sections">
           {tabs.map((t) => (
             <button
               key={t.id}
               type="button"
               onClick={() => setTab(t.id)}
               aria-current={tab === t.id ? 'page' : undefined}
-              className={`rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap ${
+              className={`min-h-11 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap sm:min-h-10 ${
                 tab === t.id
-                  ? 'bg-amber-600 text-white'
+                  ? 'bg-accent text-on-accent'
                   : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800'
               }`}
             >
@@ -450,15 +499,15 @@ export default function App() {
                 aria-label="Your setup"
                 className="rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900"
               >
-                <h2 className="text-lg font-bold">Your setup</h2>
+                <h2 className="text-lg font-semibold">Your setup</h2>
                 <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Setup type">
                   <button
                     type="button"
                     onClick={() => patch({ setup: 'standard' })}
                     aria-pressed={planner.setup === 'standard'}
-                    className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${
+                    className={`min-h-11 rounded-full border px-3 py-1.5 text-sm font-semibold sm:min-h-10 ${
                       planner.setup === 'standard'
-                        ? 'border-amber-600 bg-amber-600 text-white'
+                        ? 'border-accent bg-accent text-on-accent'
                         : 'border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800'
                     }`}
                   >
@@ -474,9 +523,9 @@ export default function App() {
                       })
                     }
                     aria-pressed={planner.setup === 'generator'}
-                    className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${
+                    className={`min-h-11 rounded-full border px-3 py-1.5 text-sm font-semibold sm:min-h-10 ${
                       planner.setup === 'generator'
-                        ? 'border-amber-600 bg-amber-600 text-white'
+                        ? 'border-accent bg-accent text-on-accent'
                         : 'border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800'
                     }`}
                   >
@@ -495,7 +544,7 @@ export default function App() {
                 aria-label="Your situation"
                 className="rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900"
               >
-                <h2 className="text-lg font-bold">Your situation</h2>
+                <h2 className="text-lg font-semibold">Your situation</h2>
                 <div className="mt-3 grid gap-4 sm:grid-cols-2">
                   <label className="flex flex-col gap-1 text-sm font-medium">
                     Your state
@@ -548,9 +597,9 @@ export default function App() {
                           type="button"
                           onClick={() => patch({ price: b.price, band: b.id })}
                           aria-pressed={planner.band === b.id}
-                          className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                          className={`min-h-11 rounded-full border px-2.5 py-1 text-xs font-semibold sm:min-h-10 ${
                             planner.band === b.id
-                              ? 'border-amber-600 bg-amber-600 text-white'
+                              ? 'border-accent bg-accent text-on-accent'
                               : 'border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800'
                           }`}
                         >
@@ -583,9 +632,9 @@ export default function App() {
                           type="button"
                           onClick={() => patch({ when: w.id as WhenId })}
                           aria-pressed={planner.when === w.id}
-                          className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${
+                          className={`min-h-11 rounded-full border px-2.5 py-1 text-xs font-semibold sm:min-h-10 ${
                             planner.when === w.id
-                              ? 'border-amber-600 bg-amber-600 text-white'
+                              ? 'border-accent bg-accent text-on-accent'
                               : 'border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800'
                           }`}
                         >
@@ -616,9 +665,9 @@ export default function App() {
                           key={b}
                           type="button"
                           onClick={() => patch({ budget: b })}
-                          className={`rounded-full border px-2 py-0.5 text-xs font-semibold ${
+                          className={`min-h-11 rounded-full border px-2 py-0.5 text-xs font-semibold sm:min-h-10 ${
                             planner.budget === b
-                              ? 'border-amber-600 bg-amber-600 text-white'
+                              ? 'border-accent bg-accent text-on-accent'
                               : 'border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800'
                           }`}
                         >
@@ -640,13 +689,25 @@ export default function App() {
                 onHours={onHours}
                 onWhen={onWhen}
                 onRemoveCustom={(id) =>
-                  setPlanner((s) => ({ ...s, custom: s.custom.filter((c) => c.id !== id) }))
-                }
-                onToggleCustom={(id) =>
                   setPlanner((s) => ({
                     ...s,
-                    custom: s.custom.map((c) => (c.id === id ? { ...c, on: !c.on } : c)),
+                    custom: s.custom.filter((c) => c.id !== id),
+                    // Removing an appliance unschedules it, like
+                    // switching a built-in one off.
+                    schedule: removeItemFromSchedule(s.schedule, id),
                   }))
+                }
+                onToggleCustom={(id) =>
+                  setPlanner((s) => {
+                    const turningOff = s.custom.find((c) => c.id === id)?.on ?? false;
+                    return {
+                      ...s,
+                      custom: s.custom.map((c) => (c.id === id ? { ...c, on: !c.on } : c)),
+                      schedule: turningOff
+                        ? removeItemFromSchedule(s.schedule, id)
+                        : s.schedule,
+                    };
+                  })
                 }
                 onQtyCustom={(id, d) =>
                   setPlanner((s) => ({
@@ -667,8 +728,14 @@ export default function App() {
                   }))
                 }
                 onAddCustom={(c: Omit<CustomAppliance, 'id' | 'on'>) => {
-                  const id = `own${ownCounter.current++}`;
-                  setPlanner((s) => ({ ...s, custom: [...s.custom, { ...c, id, on: true }] }));
+                  // The id comes from the state at the moment of
+                  // adding, never from a counter — a share link
+                  // restores customs as own1…ownN, and a bare counter
+                  // would hand the next add an id already taken.
+                  setPlanner((s) => ({
+                    ...s,
+                    custom: [...s.custom, { ...c, id: nextOwnId(s.custom), on: true }],
+                  }));
                 }}
               />
 
@@ -790,8 +857,11 @@ export default function App() {
       <footer className="border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
         <div className="mx-auto max-w-5xl px-4 py-5 text-sm text-stone-600 dark:text-stone-400">
           <p>
-            <strong className="text-stone-900 dark:text-stone-100">Solar Planner by ArchibongHQ</strong>{' '}
-            — built by Peter Archibong, Defter Technologies. Nothing you enter here is collected,
+            <strong className="inline-flex items-center gap-1.5 text-stone-900 dark:text-stone-100">
+              <span className="sun-disc" aria-hidden="true" />
+              Solar Planner by ArchibongHQ
+            </strong>{' '}
+            — built by Peter Archibong. Nothing you enter here is collected,
             stored or tracked. The sums run on your own device.
           </p>
           <p className="mt-1">
