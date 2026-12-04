@@ -19,7 +19,7 @@ npm run preview  # serve the production build locally
 ```
 
 The production output in `dist/` is a static site — host it anywhere that
-serves files (GitHub Pages included). Share links are URL parameters, so
+serves files. Share links are URL parameters, so
 nothing needs a server.
 
 ## What it does
