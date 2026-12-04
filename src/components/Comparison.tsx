@@ -1,9 +1,13 @@
 import type { CustomBuild } from '../engine/optimizer';
+import { buildBosInput, buildCostWithBos } from '../engine/optimizer';
+import type { BosChoice } from '../engine/bos';
+import { recommendBosMode } from '../engine/bos';
 import type { LoadSummary, SystemSpec } from '../engine/sizing';
 import { systemFits } from '../engine/sizing';
 import { naira } from '../lib/format';
 import { mergedVariantHelpId } from '../lib/help';
 import HelpButton from './HelpButton';
+import BosEditor from './BosEditor';
 
 interface Props {
   load: LoadSummary;
@@ -13,11 +17,17 @@ interface Props {
   builds: CustomBuild[];
   equipmentTotals: Record<string, number>;
   installedTotals: Record<string, number>;
+  prices: Record<string, number>;
+  bosChoices: Record<string, BosChoice>;
+  onBosChange: (key: string, c: BosChoice) => void;
   onOpenSystem: (id: string) => void;
 }
 
 export default function Comparison(props: Props) {
-  const { load, systems, sunHours, nightShare, builds, equipmentTotals, installedTotals, onOpenSystem } = props;
+  const { load, systems, sunHours, nightShare, builds, equipmentTotals, installedTotals, prices, bosChoices, onBosChange, onOpenSystem } = props;
+
+  const bosChoiceFor = (key: string, build: CustomBuild): BosChoice =>
+    bosChoices[key] ?? { mode: recommendBosMode(buildBosInput(build), prices).mode, selection: {} };
 
   if (load.items.length === 0) {
     return (
@@ -60,6 +70,12 @@ export default function Comparison(props: Props) {
             const b = group[0];
             const labels = group.map((g) => g.label.split(' — ')[0]).join(' + ');
             const recommended = group.some((g) => g.variant === 'balanced');
+            // The protection choice is per build variant; a dedup group
+            // shares the first build's card, so its choice leads.
+            const bosKey = `build:${b.variant}`;
+            const bosChoice = bosChoiceFor(bosKey, b);
+            const bosCost = buildCostWithBos(b, bosChoice.selection, bosChoice.mode);
+            const cardTotal = bosCost.total;
             return (
               <article
                 key={b.variant}
@@ -81,7 +97,7 @@ export default function Comparison(props: Props) {
                     </span>
                   )}
                 </h3>
-                <p className="mt-1 font-mono text-2xl font-bold">{naira(b.totalCost)}</p>
+                <p className="mt-1 font-mono text-2xl font-bold">{naira(cardTotal)}</p>
                 <ul className="mt-2 space-y-1 text-sm text-stone-700 dark:text-stone-300">
                   <li>
                     {b.inverterKw} kW inverter · {b.panels} × 650 W panels ({b.pvKwp} kWp)
@@ -112,10 +128,10 @@ export default function Comparison(props: Props) {
                     ))}
                     <li className="flex justify-between gap-2 border-t border-stone-200 pt-1 dark:border-stone-700">
                       <span className="inline-flex items-center gap-1.5">
-                        Balance of system (15%)
-                        <HelpButton helpId="comp:bos" label="Balance of system" />
+                        Protection, cabling &amp; earthing
+                        <HelpButton helpId="comp:bos" label="Protection, cabling and earthing" />
                       </span>
-                      <span className="font-mono">{naira(b.bosCost)}</span>
+                      <span className="font-mono">{naira(bosCost.bosCost)}</span>
                     </li>
                     <li className="flex justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5">
@@ -133,10 +149,18 @@ export default function Comparison(props: Props) {
                     </li>
                     <li className="flex justify-between gap-2">
                       <span>VAT (7.5%)</span>
-                      <span className="font-mono">{naira(b.vatCost)}</span>
+                      <span className="font-mono">{naira(bosCost.vat)}</span>
                     </li>
                   </ul>
                 </details>
+                <div className="mt-3">
+                  <BosEditor
+                    input={buildBosInput(b)}
+                    prices={prices}
+                    choice={bosChoice}
+                    onChange={(c) => onBosChange(bosKey, c)}
+                  />
+                </div>
               </article>
             );
           })}

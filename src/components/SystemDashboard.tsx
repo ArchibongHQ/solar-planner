@@ -1,0 +1,344 @@
+import type { EnergyNeed, LoadSummary, SystemSpec } from '../engine/sizing';
+import { equipmentCost, needForSystem, peakForSystem, systemFits } from '../engine/sizing';
+import type { InstalledCost, PriceMap } from '../engine/optimizer';
+import type { BosChoice, BosInput } from '../engine/bos';
+import { fmt, naira, up1 } from '../lib/format';
+import HelpButton from './HelpButton';
+import BosEditor from './BosEditor';
+
+interface Props {
+  system: SystemSpec;
+  systems: SystemSpec[];
+  load: LoadSummary;
+  sunHours: number;
+  nightShare: number;
+  prices: PriceMap;
+  installed: InstalledCost;
+  bosChoice: BosChoice;
+  onBosChange: (c: BosChoice) => void;
+  onSelectSystem: (id: string) => void;
+}
+
+/** Simple energy-flow diagram: sun → panels → inverter → battery → home. */
+function FlowDiagram({ system }: { system: SystemSpec }) {
+  const isKit = system.kind === 'kit';
+  return (
+    <svg
+      viewBox="0 0 640 170"
+      role="img"
+      aria-label={`Energy flow for ${system.name}: sun to panels to inverter to battery to home`}
+      className="w-full"
+    >
+      <defs>
+        <marker id="arr" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+          <path d="M0,0 L8,4 L0,8 z" fill="#78716c" />
+        </marker>
+      </defs>
+      {[
+        { x: 20, label: 'Sun', sub: `${system.panels} panel${system.panels === 1 ? '' : 's'}`, color: '#d97706' },
+        { x: 150, label: 'Panels', sub: `${system.pvKwp} kWp`, color: '#d97706' },
+        { x: 280, label: 'Inverter', sub: `${system.inverterKw} kW`, color: '#0f766e' },
+        { x: 410, label: 'Battery', sub: `${system.batteryKwh} kWh`, color: '#0d9488' },
+        { x: 540, label: 'Home', sub: 'your loads', color: '#6d28d9' },
+      ].map((n, i, arr) => (
+        <g key={n.label}>
+          {i < arr.length - 1 && (
+            <line
+              x1={n.x + 78}
+              y1="85"
+              x2={arr[i + 1].x - 8}
+              y2="85"
+              stroke="#78716c"
+              strokeWidth="2"
+              markerEnd="url(#arr)"
+            />
+          )}
+          <rect x={n.x} y="55" width="78" height="60" rx="10" fill="#fafaf9" stroke={n.color} strokeWidth="2" />
+          <text x={n.x + 39} y="82" textAnchor="middle" fontSize="13" fontWeight="700" fill="#1c1917">
+            {n.label}
+          </text>
+          <text x={n.x + 39} y="100" textAnchor="middle" fontSize="11" fill="#57534e">
+            {n.sub}
+          </text>
+        </g>
+      ))}
+      <text x="320" y="150" textAnchor="middle" fontSize="12" fill="#57534e">
+        {isKit
+          ? 'Plug-in kit: the panel plugs straight into the power station. Nothing else to wire.'
+          : 'Panels charge the battery by day; the battery carries the home after sunset.'}
+      </text>
+    </svg>
+  );
+}
+
+export default function SystemDashboard(props: Props) {
+  const { system, systems, load, sunHours, nightShare, prices, installed, bosChoice, onBosChange, onSelectSystem } = props;
+
+  const priceNumbers: Record<string, number> = Object.fromEntries(
+    Object.entries(prices).map(([k, v]) => [k, v.price]),
+  );
+  const equip = equipmentCost(system, priceNumbers, bosChoice.selection, bosChoice.mode);
+  const bosInput: BosInput = {
+    kind: system.kind === 'built' ? 'built' : 'kit',
+    panels: system.panels,
+    batteryKwh: system.batteryKwh,
+    batteryVoltageV: system.batteryVoltageV ?? null,
+    inverterKw: system.inverterKw,
+    continuousW: system.continuousW,
+  };
+  const need: EnergyNeed | null =
+    system.kind === 'scope' ? null : needForSystem(load, system, sunHours, nightShare);
+  const fit =
+    system.kind === 'scope' || load.items.length === 0
+      ? null
+      : systemFits(load, system, sunHours, nightShare);
+
+  const hasLoad = load.items.length > 0;
+  // The peak the system actually has to carry: with AC diversity, only
+  // its largest N air conditioners count at once — the same peak
+  // systemFits uses, so this table can never contradict the verdict.
+  const diversityPeak = peakForSystem(load, system.acAtOnce);
+  const diversitySurge = diversityPeak + load.extraSurgeW;
+  const checks: { label: string; helpId: string; need: string; has: string; ok: boolean }[] = need
+    ? [
+        {
+          label: 'Inverter',
+          helpId: 'comp:inverter',
+          need: `${up1(diversityPeak / 800)} kW`,
+          has: `${system.inverterKw} kW`,
+          ok: diversityPeak / 1000 / 0.8 <= system.inverterKw + 1e-9,
+        },
+        {
+          label: 'Battery',
+          helpId: 'comp:battery',
+          need: `${up1(need.batteryKwh)} kWh`,
+          has: `${system.batteryKwh} kWh`,
+          ok: need.batteryKwh <= system.batteryKwh + 1e-9,
+        },
+        {
+          label: 'Panels',
+          helpId: 'comp:panels',
+          need: `${up1(need.pvKwp)} kWp`,
+          has: `${system.pvKwp} kWp`,
+          ok: need.pvKwp <= system.pvKwp + 1e-9,
+        },
+        {
+          label: 'Surge',
+          helpId: 'comp:surge',
+          need: `${fmt(diversitySurge)} W`,
+          has: `${fmt(system.surgeW)} W`,
+          ok: diversitySurge <= system.surgeW + 1e-9,
+        },
+      ]
+    : [];
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor="system-select" className="text-sm font-medium">
+          System:
+        </label>
+        <select
+          id="system-select"
+          value={system.id}
+          onChange={(e) => onSelectSystem(e.target.value)}
+          className="rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm dark:border-stone-700 dark:bg-stone-900"
+        >
+          {systems.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.name} — {s.tag}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      {system.kind === 'scope' ? (
+        <div className="rounded-xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
+          <h2 className="flex items-center gap-2 text-lg font-bold">
+            Larger — above 16 kW
+            <HelpButton helpId="system:xl" label="Larger" />
+          </h2>
+          <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
+            Big homes, estates and businesses. Above 16 kW, or for three-phase,
+            ask an installer for a custom design — this guide stops at Large.
+          </p>
+        </div>
+      ) : (
+        <>
+          <div>
+            <h2 className="flex flex-wrap items-center gap-2 text-xl font-bold">
+              {system.name}{' '}
+              <span className="text-base font-normal text-stone-500 dark:text-stone-400">· {system.tag}</span>
+              <HelpButton helpId={`system:${system.id}`} label={system.name} />
+            </h2>
+            <p className="text-sm text-stone-600 dark:text-stone-400">{system.blurb}</p>
+            <p className="mt-1 font-mono text-sm">
+              {system.inverterKw} kW · {system.batteryKwh} kWh · {system.pvKwp} kWp ·{' '}
+              {system.panels} panels · about {Math.round(system.roofM2)} m² of roof
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-stone-200 bg-stone-50 p-2 dark:border-stone-800 dark:bg-stone-900">
+            <FlowDiagram system={system} />
+          </div>
+
+          {system.kind === 'kit' && (
+            <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm dark:bg-amber-950/40">
+              <strong>Clipping, stated plainly:</strong> the panel is 650 W but
+              this unit only accepts 500 W of solar, so about 150 W is left on
+              the table in strong sun. That is the trade for a plug-in kit.
+            </p>
+          )}
+
+          {hasLoad && fit && (
+            <section>
+              <h3 className="mb-2 font-semibold">
+                Sizing checks for your load{' '}
+                <span className={fit.fits ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>
+                  ({fit.fits ? 'fits' : 'does not fit'})
+                </span>
+              </h3>
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-stone-200 text-left text-xs text-stone-500 uppercase dark:border-stone-800 dark:text-stone-400">
+                    <th className="py-1.5 pr-2 font-medium">Check</th>
+                    <th className="py-1.5 pr-2 font-medium">You need</th>
+                    <th className="py-1.5 pr-2 font-medium">{system.name} has</th>
+                    <th className="py-1.5 font-medium">Result</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {checks.map((c) => (
+                    <tr key={c.label} className="border-b border-stone-100 dark:border-stone-800">
+                      <td className="py-1.5 pr-2">
+                        <span className="inline-flex items-center gap-1.5">
+                          {c.label}
+                          <HelpButton helpId={c.helpId} label={c.label} />
+                        </span>
+                      </td>
+                      <td className="py-1.5 pr-2 font-mono">{c.need}</td>
+                      <td className="py-1.5 pr-2 font-mono">{c.has}</td>
+                      <td className={`py-1.5 font-semibold ${c.ok ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
+                        {c.ok ? '✓ Pass' : '✗ Short'}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {!fit.fits && (
+                <ul className="mt-2 space-y-1 text-sm">
+                  {fit.failures.map((f, i) => (
+                    <li key={i} className="text-red-700 dark:text-red-400">· {f}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          <section>
+            <h3 className="mb-2 font-semibold">Parts &amp; cost</h3>
+            <table className="w-full text-sm">
+              <tbody>
+                {system.parts.map((p) => {
+                  const entry = prices[p.priceId];
+                  return (
+                    <tr key={p.priceId} className="border-b border-stone-100 dark:border-stone-800">
+                      <td className="py-1.5 pr-2">
+                        <span className="inline-flex items-center gap-1.5">
+                          {p.qty} × {entry?.name ?? p.priceId}
+                          <HelpButton helpId={`part:${p.priceId}`} label={entry?.name ?? p.priceId} />
+                        </span>
+                        <span className="block text-xs text-stone-500 dark:text-stone-400">
+                          {entry?.plain} · {entry ? naira(entry.price) + ' each' : ''}
+                        </span>
+                      </td>
+                      <td className="py-1.5 text-right font-mono">
+                        {naira((entry?.price ?? 0) * p.qty)}
+                      </td>
+                    </tr>
+                  );
+                })}
+                <tr className="border-b border-stone-100 font-semibold dark:border-stone-800">
+                  <td className="py-1.5 pr-2">Equipment total</td>
+                  <td className="py-1.5 text-right font-mono">{naira(equip.total)}</td>
+                </tr>
+                <tr className="border-b border-stone-100 dark:border-stone-800">
+                  <td className="py-1.5 pr-2">
+                    <span className="inline-flex items-center gap-1.5">
+                      Installation
+                      <HelpButton helpId="part:install-built" label="Installation labour" />
+                    </span>
+                  </td>
+                  <td className="py-1.5 text-right font-mono">
+                    {installed.install === 0 ? '— (plug-in kit)' : naira(installed.install)}
+                  </td>
+                </tr>
+                <tr className="border-b border-stone-100 dark:border-stone-800">
+                  <td className="py-1.5 pr-2">
+                    <span className="inline-flex items-center gap-1.5">
+                      Delivery
+                      <HelpButton helpId="part:delivery" label="Delivery" />
+                    </span>
+                  </td>
+                  <td className="py-1.5 text-right font-mono">{naira(installed.delivery)}</td>
+                </tr>
+                <tr className="border-b border-stone-100 dark:border-stone-800">
+                  <td className="py-1.5 pr-2">VAT (7.5%)</td>
+                  <td className="py-1.5 text-right font-mono">
+                    {installed.vat === 0 ? '— (included in shelf price)' : naira(installed.vat)}
+                  </td>
+                </tr>
+                <tr className="font-semibold">
+                  <td className="py-1.5 pr-2">Installed total</td>
+                  <td className="py-1.5 text-right font-mono">{naira(installed.total)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </section>
+
+          {system.kind === 'built' && (
+            <section>
+              <BosEditor
+                input={bosInput}
+                prices={priceNumbers}
+                choice={bosChoice}
+                onChange={onBosChange}
+              />
+            </section>
+          )}
+
+          <section>
+            <h3 className="mb-2 font-semibold">Settings &amp; notes</h3>
+            <ul className="space-y-1.5 text-sm text-stone-700 dark:text-stone-300">
+              {system.notes.map((n, i) => (
+                <li key={i}>· {n}</li>
+              ))}
+              <li>
+                · Battery: about {Math.round(system.batteryKwh * 0.8 * 10) / 10} kWh usable at
+                80% depth of discharge. Lithium (LiFePO₄) lasts roughly 6,000
+                cycles — about 9–10 years of daily use — versus 1,000–1,500 for
+                lead-acid. Budget a replacement around year 9.
+              </li>
+              <li>
+                · Face the panels south (in Nigeria) tilted about 10–15°, clear
+                of shade from 9am to 4pm. Shade on one panel drags a whole
+                string down — keep the roof clear.
+              </li>
+            </ul>
+          </section>
+
+          <section>
+            <h3 className="mb-2 font-semibold">Before you buy — install checklist</h3>
+            <ul className="space-y-1.5 text-sm text-stone-700 dark:text-stone-300">
+              <li>☐ Roof measured: {Math.round(system.roofM2)} m² clear, structure checked for the panel weight.</li>
+              <li>☐ Written installer quote — parts, labour, warranty, and who handles faults.</li>
+              <li>☐ Battery and inverter warranties in writing (ask for 5+ years on the inverter, 5–10 on the battery).</li>
+              <li>☐ Earthing, surge protection and a changeover switch in the quote.</li>
+              <li>☐ Confirm every part is in stock before paying a deposit — prices here are a reference, not a quote.</li>
+            </ul>
+          </section>
+        </>
+      )}
+    </div>
+  );
+}

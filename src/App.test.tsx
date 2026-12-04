@@ -32,7 +32,7 @@ describe('app renders the approved load', () => {
     document.body.innerHTML = '';
   });
 
-  it('shows Medium small at ~₦2.88m with the right grid cost', async () => {
+  it('shows Medium small at ~₦2.60m with the right grid cost', async () => {
     root = createRoot(container);
     await act(async () => {
       root?.render(<App />);
@@ -40,7 +40,7 @@ describe('app renders the approved load', () => {
     const text = container.textContent ?? '';
     expect(text).toContain('Solar Planner');
     expect(text).toContain('Medium small');
-    expect(text).toContain('2,880,000');
+    expect(text).toContain('2,600,000');
     expect(text).toContain('33,813');
     expect(text).toContain('5.4');
     expect(text).not.toContain('Out of scope');

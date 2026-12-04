@@ -6,6 +6,15 @@ import {
   type CustomAppliance,
   type PlannerState,
 } from '../lib/planner';
+import {
+  DEFAULT_WHEN,
+  RUN_ALONE,
+  SCHEDULABLE_GROUPS,
+  WHEN_LABELS,
+  WHEN_REASON,
+  whenOptionsFor,
+  type WhenChoice,
+} from '../engine/schedule';
 import { fmt } from '../lib/format';
 import HelpButton from './HelpButton';
 
@@ -15,6 +24,7 @@ interface Props {
   onToggle: (id: string) => void;
   onQty: (id: string, delta: number) => void;
   onHours: (id: string, delta: number) => void;
+  onWhen: (id: string, when: WhenChoice) => void;
   onRemoveCustom: (id: string) => void;
   onToggleCustom: (id: string) => void;
   onQtyCustom: (id: string, delta: number) => void;
@@ -195,6 +205,43 @@ export default function AppliancePicker(props: Props) {
                           onUp={() => props.onHours(a.id, 1)}
                           downDisabled={(s.hours ?? 0) <= 0.5}
                         />
+                      )}
+                    </div>
+                  )}
+
+                  {on && a.kwhPerDay == null && SCHEDULABLE_GROUPS.includes(a.group) && (
+                    <div className="mt-3 border-t border-stone-200 pt-3 dark:border-stone-800">
+                      <label className="flex flex-wrap items-center gap-2 text-sm">
+                        <span className="text-[11px] font-medium tracking-wide text-stone-500 uppercase dark:text-stone-400">
+                          When
+                        </span>
+                        <select
+                          value={state.whenMap[a.id] ?? DEFAULT_WHEN[a.id] ?? 'anytime'}
+                          onChange={(e) => props.onWhen(a.id, e.target.value as WhenChoice)}
+                          aria-label={`When the ${a.name} runs`}
+                          className="rounded-md border border-stone-300 bg-white px-2 py-1.5 text-sm text-stone-900 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100"
+                        >
+                          {whenOptionsFor(a.id).map((w) => (
+                            <option key={w} value={w}>
+                              {WHEN_LABELS[w]}
+                            </option>
+                          ))}
+                        </select>
+                        <HelpButton
+                          helpId={`comp:when-${state.whenMap[a.id] ?? DEFAULT_WHEN[a.id] ?? 'anytime'}`}
+                          label={`When the ${a.name} runs`}
+                        />
+                      </label>
+                      {WHEN_REASON[a.id] && (
+                        <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+                          Recommended: {WHEN_REASON[a.id]}
+                        </p>
+                      )}
+                      {RUN_ALONE[a.id] && (
+                        <p className="mt-1 flex items-start gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
+                          {RUN_ALONE[a.id]}
+                          <HelpButton helpId="comp:run-alone" label="Run alone" />
+                        </p>
                       )}
                     </div>
                   )}

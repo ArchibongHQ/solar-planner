@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   calcLoad,
   equipmentCost,
@@ -14,9 +14,19 @@ import {
   installedCost,
   moneyProjection,
   optimizeBuilds,
+  type PriceEntry,
   type PriceMap,
 } from './engine/optimizer';
+import { applySchedule, type Schedule, type WhenChoice } from './engine/schedule';
+import { pickableGenerators } from './engine/generator';
+import {
+  recommendBosMode,
+  type BosChoice,
+  type BosInput,
+} from './engine/bos';
 import AppliancePicker from './components/AppliancePicker';
+import ScheduleBuilder from './components/ScheduleBuilder';
+import GeneratorSetup from './components/GeneratorSetup';
 import VerdictCard from './components/VerdictCard';
 import Comparison from './components/Comparison';
 import MoneyTab from './components/MoneyTab';
@@ -27,6 +37,7 @@ import {
   BANDS,
   STATES,
   WHEN_OPTIONS,
+  applyPresetSchedule,
   defaultState,
   nightShare,
   selectionsOf,
@@ -52,6 +63,9 @@ const PRICE_MAP: PriceMap = Object.fromEntries(
 const PRICE_NUMBERS: Record<string, number> = Object.fromEntries(
   pricesData.prices.map((p) => [p.id, p.price]),
 );
+// The JSON import widens `stock` to string; the values are the
+// PriceEntry stock union, so the cast is exact, not a loose one.
+const PRICES: PriceEntry[] = pricesData.prices as unknown as PriceEntry[];
 
 type Tab = 'planner' | 'compare' | 'money' | 'system' | 'dashboard' | 'prices';
 
@@ -112,6 +126,17 @@ export default function App() {
   });
   const [tab, setTab] = useState<Tab>('planner');
   const [systemId, setSystemId] = useState<string | null>(null);
+  /** The user's protection choice per system/build, keyed
+      `system:<id>` or `build:<variant>`. Absent = the recommended
+      mode for that build, with no lines excluded. */
+  const [bosChoices, setBosChoices] = useState<Record<string, BosChoice>>({});
+  const bosChoiceFor = useCallback(
+    (key: string, input: BosInput): BosChoice =>
+      bosChoices[key] ?? { mode: recommendBosMode(input, PRICE_NUMBERS).mode, selection: {} },
+    [bosChoices],
+  );
+  const setBosChoice = (key: string, c: BosChoice) =>
+    setBosChoices((prev) => ({ ...prev, [key]: c }));
   const [dark, setDark] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     const saved = window.localStorage.getItem('solar-planner-theme');
@@ -135,8 +160,14 @@ export default function App() {
   }, [planner]);
 
   const selections = useMemo(() => selectionsOf(planner), [planner]);
-  const load = useMemo(() => calcLoad(selections), [selections]);
   const night = nightShare(planner.when);
+  // The schedule (and the per-item WHEN choices) change the peak and
+  // the night energy the sizing is done against — everything downstream
+  // (verdict, builds, money) follows this one load.
+  const load = useMemo(
+    () => applySchedule(calcLoad(selections), planner.schedule, planner.whenMap, night),
+    [selections, planner.schedule, planner.whenMap, night],
+  );
   const verdictIdx = useMemo(
     () => smallestFitting(load, SYSTEMS, planner.sunHours, night),
     [load, planner.sunHours, night],
@@ -148,7 +179,15 @@ export default function App() {
   );
   const grid = useMemo(() => gridCost(load.dailyKwh, planner.price), [load, planner.price]);
   const optimizerNeed = useMemo(
-    () => sizeNeed(load.dailyKwh, idleKwhPerDay(50), night, planner.sunHours),
+    () =>
+      sizeNeed(
+        load.dailyKwh,
+        idleKwhPerDay(50),
+        night,
+        planner.sunHours,
+        undefined,
+        load.nightKwh == null ? undefined : load.nightKwh + idleKwhPerDay(50) * night,
+      ),
     [load, night, planner.sunHours],
   );
   const builds = useMemo(
@@ -158,18 +197,62 @@ export default function App() {
   const equipmentTotals = useMemo(
     () =>
       Object.fromEntries(
-        SYSTEMS.map((s) => [s.id, equipmentCost(s, PRICE_NUMBERS).total]),
+        SYSTEMS.map((s) => {
+          const input: BosInput = {
+            kind: s.kind === 'built' ? 'built' : 'kit',
+            panels: s.panels,
+            batteryKwh: s.batteryKwh,
+            batteryVoltageV: s.batteryVoltageV ?? null,
+            inverterKw: s.inverterKw,
+            continuousW: s.continuousW,
+          };
+          const choice = bosChoiceFor(`system:${s.id}`, input);
+          return [
+            s.id,
+            equipmentCost(s, PRICE_NUMBERS, choice.selection, choice.mode).total,
+          ];
+        }),
       ),
-    [],
+    [bosChoiceFor],
   );
   const installedTotals = useMemo(
     () =>
       Object.fromEntries(
-        SYSTEMS.map((s) => [s.id, installedCost(s, PRICE_MAP).total]),
+        SYSTEMS.map((s) => {
+          const input: BosInput = {
+            kind: s.kind === 'built' ? 'built' : 'kit',
+            panels: s.panels,
+            batteryKwh: s.batteryKwh,
+            batteryVoltageV: s.batteryVoltageV ?? null,
+            inverterKw: s.inverterKw,
+            continuousW: s.continuousW,
+          };
+          const choice = bosChoiceFor(`system:${s.id}`, input);
+          return [
+            s.id,
+            installedCost(s, PRICE_MAP, choice.selection, choice.mode).total,
+          ];
+        }),
       ),
-    [],
+    [bosChoiceFor],
   );
-  const verdictInstalled = verdict ? installedCost(verdict, PRICE_MAP) : null;
+  const verdictBosInput: BosInput | null = verdict
+    ? {
+        kind: verdict.kind === 'built' ? 'built' : 'kit',
+        panels: verdict.panels,
+        batteryKwh: verdict.batteryKwh,
+        batteryVoltageV: verdict.batteryVoltageV ?? null,
+        inverterKw: verdict.inverterKw,
+        continuousW: verdict.continuousW,
+      }
+    : null;
+  const verdictChoice =
+    verdict && verdictBosInput
+      ? bosChoiceFor(`system:${verdict.id}`, verdictBosInput)
+      : null;
+  const verdictInstalled = verdict
+    ? installedCost(verdict, PRICE_MAP, verdictChoice?.selection, verdictChoice?.mode)
+    : null;
   const verdictBatteryCost = useMemo(() => {
     if (!verdict) return 0;
     return verdict.parts.reduce((sum, p) => {
@@ -197,12 +280,51 @@ export default function App() {
   const largestLive = liveSystems[liveSystems.length - 1];
   const dashboardSystem =
     SYSTEMS.find((s) => s.id === systemId) ?? verdict ?? largestLive;
-  const dashboardInstalled = installedCost(dashboardSystem, PRICE_MAP);
+  const dashboardBosInput: BosInput = {
+    kind: dashboardSystem.kind === 'built' ? 'built' : 'kit',
+    panels: dashboardSystem.panels,
+    batteryKwh: dashboardSystem.batteryKwh,
+    batteryVoltageV: dashboardSystem.batteryVoltageV ?? null,
+    inverterKw: dashboardSystem.inverterKw,
+    continuousW: dashboardSystem.continuousW,
+  };
+  const dashboardChoice = bosChoiceFor(`system:${dashboardSystem.id}`, dashboardBosInput);
+  const dashboardInstalled = installedCost(
+    dashboardSystem,
+    PRICE_MAP,
+    dashboardChoice.selection,
+    dashboardChoice.mode,
+  );
   const pickedSystem = verdict ?? largestLive;
 
   const patch = (p: Partial<PlannerState>) => setPlanner((s) => ({ ...s, ...p }));
   const patchSel = (id: string, p: Partial<{ on: boolean; qty: number; hours: number | null }>) =>
     setPlanner((s) => ({ ...s, sel: { ...s.sel, [id]: { ...s.sel[id], ...p } } }));
+  const onHours = (id: string, d: number) => {
+    const cur = planner.sel[id]?.hours ?? 0;
+    const next = Math.max(0.5, Math.min(24, Math.round((cur + d) * 2) / 2));
+    patchSel(id, { hours: next });
+  };
+  const onWhen = (id: string, when: WhenChoice) =>
+    setPlanner((s) => ({ ...s, whenMap: { ...s.whenMap, [id]: when } }));
+  const onScheduleChange = (schedule: Schedule) => patch({ schedule });
+  const onApplyPreset = () => setPlanner((s) => applyPresetSchedule(s));
+  /** Switching an appliance off also unschedules it — a step that
+      loses its last item disappears. */
+  const onToggle = (id: string) =>
+    setPlanner((s) => {
+      const on = !s.sel[id]?.on;
+      if (on) return { ...s, sel: { ...s.sel, [id]: { ...s.sel[id], on: true } } };
+      const steps = s.schedule.steps
+        .map((step) => ({ ...step, items: step.items.filter((x) => x !== id) }))
+        .filter((step) => step.items.length > 0)
+        .map((step, i) => ({ ...step, id: `step-${i + 1}` }));
+      return {
+        ...s,
+        sel: { ...s.sel, [id]: { ...s.sel[id], on: false } },
+        schedule: { ...s.schedule, steps },
+      };
+    });
 
   const shareUrl = `${window.location.origin}${window.location.pathname}?${stateToQuery(planner)}`;
   const copyLink = async () => {
@@ -222,6 +344,9 @@ export default function App() {
       verdict,
       verdict ? equipmentTotals[verdict.id] : null,
       grid.monthlyCost,
+      verdict && verdictBosInput && verdictChoice
+        ? { choice: verdictChoice, input: verdictBosInput }
+        : null,
     );
     const blob = new Blob([html], { type: 'text/html' });
     const url = URL.createObjectURL(blob);
@@ -319,6 +444,52 @@ export default function App() {
         {tab === 'planner' && (
           <div className="grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start">
             <div className="space-y-6">
+              {/* Setup type: a standard built system, or a solar generator
+                  as the starting point. */}
+              <section
+                aria-label="Your setup"
+                className="rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900"
+              >
+                <h2 className="text-lg font-bold">Your setup</h2>
+                <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Setup type">
+                  <button
+                    type="button"
+                    onClick={() => patch({ setup: 'standard' })}
+                    aria-pressed={planner.setup === 'standard'}
+                    className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${
+                      planner.setup === 'standard'
+                        ? 'border-amber-600 bg-amber-600 text-white'
+                        : 'border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800'
+                    }`}
+                  >
+                    Standard built setup
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      patch({
+                        setup: 'generator',
+                        generatorId:
+                          planner.generatorId ?? pickableGenerators()[0]?.id ?? null,
+                      })
+                    }
+                    aria-pressed={planner.setup === 'generator'}
+                    className={`rounded-full border px-3 py-1.5 text-sm font-semibold ${
+                      planner.setup === 'generator'
+                        ? 'border-amber-600 bg-amber-600 text-white'
+                        : 'border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800'
+                    }`}
+                  >
+                    Start with a solar generator
+                  </button>
+                </div>
+                <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">
+                  {planner.setup === 'generator'
+                    ? 'A generator is the starting point when a standard setup is out of reach — pick a unit, pick your loads, and the planner shows what it carries and what it will not, plus the standard setup to graduate to.'
+                    : 'A built system: panels, inverter, battery and protection, sized to your load and installed on the roof.'}
+                </p>
+              </section>
+
               {/* Settings */}
               <section
                 aria-label="Your situation"
@@ -462,17 +633,12 @@ export default function App() {
               <AppliancePicker
                 state={planner}
                 systems={SYSTEMS}
-                onToggle={(id) =>
-                  patchSel(id, { on: !planner.sel[id]?.on })
-                }
+                onToggle={onToggle}
                 onQty={(id, d) =>
                   patchSel(id, { qty: Math.max(1, (planner.sel[id]?.qty ?? 1) + d) })
                 }
-                onHours={(id, d) => {
-                  const cur = planner.sel[id]?.hours ?? 0;
-                  const next = Math.max(0.5, Math.min(24, Math.round((cur + d) * 2) / 2));
-                  patchSel(id, { hours: next });
-                }}
+                onHours={onHours}
+                onWhen={onWhen}
                 onRemoveCustom={(id) =>
                   setPlanner((s) => ({ ...s, custom: s.custom.filter((c) => c.id !== id) }))
                 }
@@ -505,26 +671,50 @@ export default function App() {
                   setPlanner((s) => ({ ...s, custom: [...s.custom, { ...c, id, on: true }] }));
                 }}
               />
+
+              <ScheduleBuilder
+                state={planner}
+                selections={selections}
+                nightShare={night}
+                onScheduleChange={onScheduleChange}
+                onApplyPreset={onApplyPreset}
+                onHours={onHours}
+              />
             </div>
 
             <div className="lg:sticky lg:top-4">
-              <VerdictCard
-                load={load}
-                verdictIdx={verdictIdx}
-                systems={SYSTEMS}
-                sunHours={planner.sunHours}
-                stateName={planner.state}
-                nightShare={night}
-                price={planner.price}
-                budget={planner.budget}
-                gridMonthly={grid.monthlyCost}
-                gridAnnual={grid.annualCost}
-                equipmentTotal={verdict ? equipmentTotals[verdict.id] : null}
-                installedTotal={verdictInstalled ? verdictInstalled.total : null}
-                suggestions={suggestions}
-                onOpenSystem={openSystem}
-              />
-              {verdictNeed && verdict && (
+              {planner.setup === 'generator' ? (
+                <GeneratorSetup
+                  load={load}
+                  generatorId={planner.generatorId}
+                  onGeneratorChange={(id) => patch({ generatorId: id })}
+                  systems={SYSTEMS}
+                  sunHours={planner.sunHours}
+                  nightShare={night}
+                  balancedTotal={
+                    builds.find((b) => b.variant === 'balanced')?.totalCost ?? null
+                  }
+                  prices={PRICE_NUMBERS}
+                />
+              ) : (
+                <VerdictCard
+                  load={load}
+                  verdictIdx={verdictIdx}
+                  systems={SYSTEMS}
+                  sunHours={planner.sunHours}
+                  stateName={planner.state}
+                  nightShare={night}
+                  price={planner.price}
+                  budget={planner.budget}
+                  gridMonthly={grid.monthlyCost}
+                  gridAnnual={grid.annualCost}
+                  equipmentTotal={verdict ? equipmentTotals[verdict.id] : null}
+                  installedTotal={verdictInstalled ? verdictInstalled.total : null}
+                  suggestions={suggestions}
+                  onOpenSystem={openSystem}
+                />
+              )}
+              {verdictNeed && verdict && planner.setup === 'standard' && (
                 <p className="mt-2 text-center text-xs text-stone-500 dark:text-stone-400">
                   An efficient load is cheaper than generating more power — the
                   limits here are conservative on purpose.
@@ -543,6 +733,9 @@ export default function App() {
             builds={builds}
             equipmentTotals={equipmentTotals}
             installedTotals={installedTotals}
+            prices={PRICE_NUMBERS}
+            bosChoices={bosChoices}
+            onBosChange={setBosChoice}
             onOpenSystem={openSystem}
           />
         )}
@@ -567,6 +760,8 @@ export default function App() {
             nightShare={night}
             prices={PRICE_MAP}
             installed={dashboardInstalled}
+            bosChoice={dashboardChoice}
+            onBosChange={(c) => setBosChoice(`system:${dashboardSystem.id}`, c)}
             onSelectSystem={setSystemId}
           />
         )}
@@ -585,7 +780,7 @@ export default function App() {
 
         {tab === 'prices' && (
           <PricesPage
-            prices={pricesData.prices}
+            prices={PRICES}
             lastChecked={pricesData.lastChecked}
             note={pricesData.note}
           />

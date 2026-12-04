@@ -27,8 +27,11 @@ nothing needs a server.
 - **Help everywhere** — every appliance, system, part and dashboard component has a small “?” button next to its name. Clicking it opens a pop-up with what the product is, what it is used for, and the rationale for it (why it is in the plan / why this one was chosen). Content lives in `src/lib/help.ts`; a coverage test asserts every item id has all three parts.
 - **Planner** — state (36 + FCT, worst-month sun hours, editable), tariff
   band (A–D) or your own ₦/kWh, day/night usage, budget, and an appliance
-  picker with quantity and hours steppers. 32 appliances in the library,
-  plus a custom-appliance builder (motors count a 3× start-up surge).
+  picker with quantity and hours steppers. 65 appliances in the library,
+  including non-inverter air conditioners and the everyday loads of a
+  Lagos family home (rice cooker, steam iron, rechargeable fan, game
+  console, UPS pass-through and more), plus a custom-appliance builder
+  (motors count a 3× start-up surge).
 - **Verdict card** — the smallest named system that covers the load, cost
   against budget, peak / surge / kWh, a "you need vs it has" table, and
   "why not the smaller one" reasons, plus drop-one-appliance suggestions
@@ -36,6 +39,24 @@ nothing needs a server.
 - **Compare** — right-sized Lean / Balanced / Comfort builds snapped to
   real parts, beside the named systems that fit, equipment and installed
   cost side by side.
+- **Start with a solar generator** — a first-class setup choice for a
+  home that cannot afford a built system yet: pick a generator level
+  (itel, Cola, EcoFlow, Bluetti, Meco), pick your loads, and the planner
+  shows what it can carry, what it won't power, the panels and cables
+  needed to set it up, and the built system to graduate to as loads grow.
+- **Run one after the other** — heavy loads (kitchen, heavy loads,
+  cooling) can run on an ordered day schedule instead of all at once:
+  iron → pump → washing machine → induction burner + blender → AC in
+  peak sun → standing fan at night, as a preset you can edit. The peak
+  becomes the largest single step, never the sum, and night energy
+  counts only the night-window steps.
+- **Protection, priced line by line** — no percentage markup. Every
+  protection, cabling and earthing part is its own priced line, sized
+  from the build (DC breaker from array Isc, MCCB from battery current,
+  SPD from string Voc, AC MCB from inverter output, combiner only with
+  2+ strings, earth rod + busbar always), or one pre-made protection
+  box as a single line — your choice, and the totals, parts list and
+  downloadable report all follow it.
 - **Money** — grid cost, monthly savings, payback years, a 10-year
   cost-of-ownership table (tariffs rising 10% a year, panels losing 0.5%
   of output a year, battery replacement in year 9), and load-shifting tips
@@ -44,8 +65,9 @@ nothing needs a server.
   diagram, sizing checks against your load, roof area, settings, and an
   install checklist. Kit clipping is stated plainly (a 650 W panel on a
   500 W input leaves 150 W on the table).
-- **Prices** — the full reference price table with source, range and
-  last-checked date.
+- **Prices** — the full reference price table with source, range, stock
+  and last-checked date, plus all 38 solar generator levels, smallest
+  to largest, with capacity, output, price, stock and source link.
 - **Share** — copy a link (the URL carries the whole plan), share on
   WhatsApp, or download a standalone HTML report.
 - **Dashboard** — a simulated live day on the system the planner picked:
@@ -85,7 +107,10 @@ year. The rules:
 - Daily energy = Σ watts × qty × hours ÷ 1000. Fridges and freezers use
   a fixed kWh/day (1.2 / 1.0) because their compressor cycles.
 - Peak = all running watts at once. Air conditioners count with
-  diversity: a system only has to carry the largest N at once.
+  diversity: a system only has to carry the largest N at once. With
+  the sequential schedule on, peak is the largest single schedule step
+  instead of the sum across steps, and night energy counts only the
+  night-window steps (a solar-hours AC uses no battery at night).
 - Surge = peak + the largest single motor start-up extra.
 - Night energy = (daily + inverter idle) × night share (day 30% /
   even 50% / night 70%).
@@ -97,11 +122,15 @@ year. The rules:
   air-conditioner limits all hold.
 
 The optimizer sizes the exact system and snaps it to real parts: 650 W
-panels, 5 kWh and 14.3 kWh lithium batteries (cheapest mix that covers the
-need), and 3.3 / 6 / 8 kW inverters. Lean is the cheapest fit, Balanced
-adds 15% headroom, Comfort holds two nights of battery. Installed cost
-adds balance-of-system (15%), installation, delivery and 7.5% VAT;
-plug-in kits have no installer or VAT on top of the shelf price.
+panels, 5.12 kWh and 10.24 kWh lithium batteries (cheapest mix that covers
+the need), and 6 / 8 kW inverters on the 48 V ladder. The 3.3 kW SRNE
+hybrid is a 24 V unit, so it only appears in the 24 V Medium-small tier
+(SRNE 3.3 kW + 25.6 V battery) — never in a 48 V build. Lean is the
+cheapest fit, Balanced adds 15% headroom, Comfort holds two nights of
+battery. Installed cost adds itemised protection, cabling and earthing
+(every line priced from a real listing — no percentage markup),
+installation, delivery and 7.5% VAT; plug-in kits have no installer or
+VAT on top of the shelf price.
 
 The engine is pure functions in `src/engine/sizing.ts` and
 `src/engine/optimizer.ts`, with no UI imports — see the tests in
@@ -116,27 +145,32 @@ The engine is pure functions in `src/engine/sizing.ts` and
 - **5.38 kWh/day, 660 W peak, 1,110 W surge**
 - Needs **4.11 kWh of battery, 2.17 kWp of panels, 0.83 kW of inverter**
 - Grid cost **~₦33,813/month** (~₦405,760/year)
-- Verdict: **Medium small, ~₦2,880,000 equipment** — ₦2.12m under budget
-- Right-sized Balanced build: 4 × 650 W panels, one 5 kWh battery, 3.3 kW
-  inverter, **~₦3,090,000 installed**
+- Verdict: **Medium small, ~₦2,600,000 equipment** — ₦2.4m under budget
+- Right-sized Balanced build: 4 × 650 W panels, one 5.12 kWh battery, 6 kW
+  inverter, **~₦2,600,000 installed**
 
 ## Prices
 
 A reference, not a quote. Figures come from public online listings in
-Nigeria, checked **22 November 2026**, and may not match what the market
-charges today. A listing doesn't mean the part is in stock. Do your own
-checks on price and availability before you budget. Equipment prices only
-— installation, delivery and VAT are shown separately. See
+Nigeria, checked **4 December 2026** — Fouani and CDCare (cdcare.app;
+www.cdcare-ng.com has no store) for equipment, Jumia, Konga and Jiji for
+protection parts — and may not match what the market charges today. A
+listing doesn't mean the part is in stock. Parts with no stocked price
+are shown unpriced, never charged; ultra-cheap "DC" breakers are flagged
+as relabel risk and never the recommended price. Do your own checks on
+price and availability before you budget. Equipment prices only —
+installation, delivery and VAT are shown separately. See
 `src/data/prices.json` (each entry carries its source) and the Prices tab
 in the app.
 
 ## Data
 
-All data lives in `src/data/` as JSON: `appliances.json` (32 items),
+All data lives in `src/data/` as JSON: `appliances.json` (65 items),
 `systems.json` (6 named tiers + out-of-scope), `prices.json`,
-`states.json` (worst-month and yearly sun hours — indicative, from NASA
-POWER climatology, editable in the app), `tariffs.json` (NERC July 2025,
-Abuja DisCo).
+`generators.json` (38 solar generator levels, smallest to largest),
+`panel.json` (the 650 W panel's Voc / Isc), `states.json` (worst-month
+and yearly sun hours — indicative, from NASA POWER climatology, editable
+in the app), `tariffs.json` (NERC July 2025, Abuja DisCo).
 
 ## License
 
