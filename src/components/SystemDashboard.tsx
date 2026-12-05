@@ -1,7 +1,8 @@
 import type { EnergyNeed, LoadSummary, SystemSpec } from '../engine/sizing';
-import { equipmentCost, needForSystem, peakForSystem, systemFits } from '../engine/sizing';
+import { bankVoltageGuidance, equipmentCost, needForSystem, peakForSystem, systemFits } from '../engine/sizing';
 import type { InstalledCost, PriceMap } from '../engine/optimizer';
 import type { BosChoice, BosInput } from '../engine/bos';
+import { stateInfo } from '../lib/planner';
 import { fmt, naira, up1 } from '../lib/format';
 import HelpButton from './HelpButton';
 import BosEditor from './BosEditor';
@@ -17,6 +18,8 @@ interface Props {
   bosChoice: BosChoice;
   onBosChange: (c: BosChoice) => void;
   onSelectSystem: (id: string) => void;
+  /** The planner's state, for the rainy-season note. */
+  stateName?: string;
 }
 
 /** Simple energy-flow diagram: sun → panels → inverter → battery → home. */
@@ -72,7 +75,13 @@ function FlowDiagram({ system }: { system: SystemSpec }) {
 }
 
 export default function SystemDashboard(props: Props) {
-  const { system, systems, load, sunHours, nightShare, prices, installed, bosChoice, onBosChange, onSelectSystem } = props;
+  const { system, systems, load, sunHours, nightShare, prices, installed, bosChoice, onBosChange, onSelectSystem, stateName } = props;
+
+  const voltage = bankVoltageGuidance(system.batteryVoltageV ?? null, {
+    // Only Medium small carries the documented 24 V exception.
+    documentedException: system.id === 'msmall',
+  });
+  const state = stateName ? stateInfo(stateName) : null;
 
   const priceNumbers: Record<string, number> = Object.fromEntries(
     Object.entries(prices).map(([k, v]) => [k, v.price]),
@@ -190,6 +199,26 @@ export default function SystemDashboard(props: Props) {
             </p>
           )}
 
+          {voltage && (
+            <section>
+              <h3 className="mb-2 font-semibold">
+                Bank voltage — {voltage.voltageV} V: {voltage.headline}
+              </h3>
+              <p className="text-sm text-stone-600 dark:text-stone-400">{voltage.note}</p>
+            </section>
+          )}
+
+          {state && (
+            <section>
+              <h3 className="mb-2 font-semibold">Rainy season in {stateName}</h3>
+              <p className="text-sm text-stone-600 dark:text-stone-400">
+                This system is sized for {state.worstMonth}, the lowest sun month in {stateName} (
+                {state.worst.toFixed(1)} good sun hours a day; yearly average {state.yearly.toFixed(1)} h) —
+                so it still covers the load in the cloudiest month, not just the dry season.
+              </p>
+            </section>
+          )}
+
           {hasLoad && fit && (
             <section>
               <h3 className="mb-2 font-semibold">
@@ -266,7 +295,7 @@ export default function SystemDashboard(props: Props) {
                   <td className="py-1.5 pr-2">
                     <span className="inline-flex items-center gap-1.5">
                       Installation
-                      <HelpButton helpId="part:install-built" label="Installation labour" />
+                      <HelpButton helpId="part:install-tiers" label="Installation labour" />
                     </span>
                   </td>
                   <td className="py-1.5 text-right font-mono">

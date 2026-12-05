@@ -12,7 +12,7 @@ import {
 import { calcLoad } from '../engine/sizing';
 import { applySchedule, presetSchedule } from '../engine/schedule';
 
-/** The approved link, exactly as Peter shared it. */
+/** The approved link, exactly as the user shared it. */
 const APPROVED_LINK =
   '?load=bulb:8:6,fan:3:10,tv:1:6,dec:1:12,lap:1:8,phone:3:3,fridge:1' +
   '&budget=5000000&state=FCT%2C%20Abuja&price=209.5&when=even';
@@ -85,7 +85,7 @@ describe('shareable URL', () => {
     expect(back.schedule.steps.map((s) => s.items.join('+'))).toEqual([
       'iron',
       'pump',
-      'wash',
+      'wash-top',
       'cooker+blend',
       'ac15',
       'standfan',
@@ -120,7 +120,7 @@ describe('shareable URL', () => {
 describe('preset schedule', () => {
   it('switches on the preset items with the preset hours', () => {
     const state = applyPresetSchedule(defaultState());
-    for (const id of ['iron', 'pump', 'wash', 'cooker', 'blend', 'ac15', 'standfan']) {
+    for (const id of ['iron', 'pump', 'wash-top', 'cooker', 'blend', 'ac15', 'standfan']) {
       expect(state.sel[id].on).toBe(true);
     }
     expect(state.sel.ac15.hours).toBe(8);

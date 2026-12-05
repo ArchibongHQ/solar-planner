@@ -105,11 +105,11 @@ const HELP: Record<string, HelpContent> = {
       'Three times the draw of a laptop, and unlike a laptop it has no battery of its own, so every watt comes from the system. It is off by default: switch it on only if the home really runs one.',
   },
   'appliance:printer': {
-    title: 'Printer',
-    what: 'A home or small-office printer — an inkjet draws about 50 W while printing, a laser about 300 W.',
-    usedFor: 'Occasional printing — an hour a day by default. Most of the time it sits idle and draws almost nothing.',
+    title: 'Printer (inkjet)',
+    what: 'A home or small-office inkjet printer, drawing about 50 W while printing. A laser printer draws about 300 W.',
+    usedFor: 'Occasional printing, an hour a day by default. Most of the time it sits idle and draws almost nothing.',
     rationale:
-      'A small, occasional load for an inkjet — one hour at 50 W barely registers. A laser printer is a different load at 300 W, so check which kind the home has before sizing on this entry.',
+      'A small, occasional load for an inkjet: one hour at 50 W barely registers. A laser printer is a different load at 300 W, so check which kind the home has before sizing on this entry.',
   },
   'appliance:sewing': {
     title: 'Sewing machine',
@@ -140,18 +140,25 @@ const HELP: Record<string, HelpContent> = {
       'A moderate load that runs in the evening, on battery time. It is easy to forget when sizing, and at 150 W it is worth counting.',
   },
   'appliance:fridge': {
-    title: 'Fridge',
-    what: 'A fridge — the compressor draws about 150 W when it runs, but it cycles on and off, so an efficient one uses about 1.2 kWh a day.',
+    title: 'Fridge (single / double door, average)',
+    what: 'A fridge, single or double door, average size. The compressor draws about 150 W when it runs, but it cycles on and off, so an efficient one uses about 1.2 kWh a day.',
     usedFor: 'Keeping food cold around the clock. It never really switches off.',
     rationale:
-      'The fridge is the load that decides the battery. It runs through the night on stored energy, so it is the first appliance the planner sizes the battery around — and the reason the smallest plug-in kits cannot carry a fridge overnight.',
+      'The fridge is the load that decides the battery. It runs through the night on stored energy, so it is the first appliance the planner sizes the battery around, and the reason the smallest plug-in kits cannot carry a fridge overnight. An inverter fridge of 250 to 400 litres runs about 100 W and about 0.96 kWh a day, while an old non-inverter double-door can reach 1.5 to 1.8 kWh a day, so check which kind the home has.',
   },
-  'appliance:freezer': {
-    title: 'Chest freezer',
-    what: 'A chest freezer, drawing about 120 W when the compressor runs, about 1.0 kWh a day for an efficient one.',
-    usedFor: 'Bulk frozen food storage, running all day like the fridge.',
+  'appliance:freezer-small': {
+    title: 'Chest freezer, small (~100 L)',
+    what: 'A small chest freezer of about 100 litres, drawing about 120 W when the compressor runs, about 0.78 kWh a day.',
+    usedFor: 'Bulk frozen food storage for a small household, running all day like the fridge.',
     rationale:
-      'A second always-on cold load. A home with both a fridge and a freezer needs noticeably more night battery than a home with one — the planner counts them separately for exactly that reason.',
+      'A second always-on cold load, sized for a small freezer. A home with both a fridge and a freezer needs noticeably more night battery than a home with one, and the planner counts them separately for exactly that reason.',
+  },
+  'appliance:freezer-large': {
+    title: 'Chest freezer, medium/large (250 L+)',
+    what: 'A medium or large chest freezer, 250 litres and up, drawing about 150 W when the compressor runs, about 1.8 kWh a day.',
+    usedFor: 'Bulk frozen food storage for a larger household or a shop, running all day like the fridge.',
+    rationale:
+      'A medium freezer uses more than twice the energy of a small one, so one generic freezer entry understated it by about 80 percent. Pick the size that matches the real freezer, because this load runs through the night on stored energy.',
   },
   'appliance:micro': {
     title: 'Microwave',
@@ -300,68 +307,89 @@ const HELP: Record<string, HelpContent> = {
     rationale:
       'A pure heating element at 2,000 W, the heaviest iron in the house. It sits next to the pressing iron in Heavy loads, runs in short daytime bursts, and never stacks with another heavy item.',
   },
-  'appliance:wash': {
-    title: 'Washing machine',
-    what: 'A washing machine, about 500 W, with a motor that surges hard at start-up.',
-    usedFor: 'Laundry, a few hours a week — counted per day in the planner.',
+  'appliance:wash-top': {
+    title: 'Washing machine, top-load / twin-tub',
+    what: 'A top-load or twin-tub washing machine, about 500 W, with a motor that surges to about 1,200 W at start-up.',
+    usedFor: 'Laundry, a few hours a week, counted per day in the planner.',
     rationale:
-      'The motor’s start-up surge is what matters: it needs a built system even though 500 W sounds modest. Run it in the daytime and the panels do the work.',
+      'The common Nigerian choice: top-loaders and twin-tubs run on a 2 to 3 kVA system. The motor start-up surge is what matters, so it still needs a built system even though 500 W sounds modest. Run it in the daytime and the panels do the work.',
+  },
+  'appliance:wash-front': {
+    title: 'Washing machine, front-load (heater on)',
+    what: 'A front-load washing machine with its water heater on, about 2,100 W, with a start-up surge of about 2,100 W.',
+    usedFor: 'Laundry with hot water, a few hours a week, counted per day in the planner.',
+    rationale:
+      'A front-loader with the heater on needs at least a 5 kVA inverter, which is why it is a separate entry from the top-load machine. Switch the heater off for a cold wash and it drops to about 500 W, the same as a top-loader. Pick this entry only if the heater really runs.',
   },
   'appliance:pump': {
-    title: 'Pumping machine, 1 HP',
+    title: 'Pumping machine, 1 HP (surface)',
     what: 'A 1 HP surface water pump, drawing about 750 W while running.',
     usedFor: 'Moving water into overhead tanks, usually once or twice a day.',
     rationale:
-      'A 1 HP pump’s start-up surge needs a 48 V system. It is the load that separates the 24 V tier from the 48 V tiers, and the reason the planner asks how long it runs — a pump that runs for hours is a different system from one that runs for twenty minutes.',
+      'A 1 HP pump start-up surge needs a 48 V system. It is the load that separates the 24 V tier from the 48 V tiers, and the reason the planner asks how long it runs: a pump that runs for hours is a different system from one that runs for twenty minutes. Warning: this entry is a surface pump. A submersible borehole pump is different: a 1 HP 2-wire submersible runs about 1,200 W and can draw up to 10.1 kVA locked-rotor at start, so size from the motor nameplate locked-rotor current, not from HP. A soft-start module drops the surge to 1.5 to 2 times running watts.',
   },
   'appliance:borehole': {
     title: 'Borehole pump, 1.5 HP',
     what: 'A 1.5 HP submersible borehole pump, about 1,100 W while running.',
     usedFor: 'Lifting water from a borehole into storage, usually in the daytime.',
     rationale:
-      'Submersible pumps surge hard at start-up and run for a long time. Run it in the daytime, straight from the panels — at night it would drain the battery fast.',
+      'Submersible pumps surge hard at start-up and run for a long time. Run it in the daytime, straight from the panels: at night it would drain the battery fast. Warning: locked-rotor start on a 1.5 HP 2-wire submersible can reach 12.2 kVA, 9.8 kVA for 3-wire, so size from the motor nameplate locked-rotor current, not from HP. A soft-start module drops the surge to 1.5 to 2 times running watts.',
+  },
+  'appliance:dc-pump-1hp': {
+    title: 'DC solar pump, 1 HP (borehole)',
+    what: 'A 1 HP DC solar pump for a borehole, about 750 W, running straight from panels in the daytime through its controller.',
+    usedFor: 'Lifting borehole water into storage during the day, with no inverter in the path.',
+    rationale:
+      'A DC pump soft-starts, so it has no AC inrush surge: surge equals running watts. A load with only DC pumps needs panels plus a controller and no inverter at all, which is why it is flagged separately in the library. Pump plus controller typically costs 260,000 to 550,000 naira, and the rule of thumb is 1.3 to 1.5 W of panel per watt of pump.',
+  },
+  'appliance:dc-pump-2hp': {
+    title: 'DC solar pump, 1.5-2 HP (borehole)',
+    what: 'A 1.5 to 2 HP DC solar pump for a borehole, about 1,500 W, running straight from panels in the daytime through its controller.',
+    usedFor: 'Lifting borehole water into storage during the day, with no inverter in the path.',
+    rationale:
+      'A DC pump soft-starts, so it has no AC inrush surge: surge equals running watts. A load with only DC pumps needs panels plus a controller and no inverter at all, which is why it is flagged separately in the library. Pump plus controller typically costs 310,000 to 690,000 naira, with premium brands reaching 750,000 to 800,000 naira, and the rule of thumb is 1.3 to 1.5 W of panel per watt of pump.',
   },
   'appliance:ac1': {
     title: 'AC, 1 HP inverter',
-    what: 'A 1 HP inverter air conditioner, drawing about 900 W while cooling.',
+    what: 'A 1 HP inverter air conditioner, drawing about 900 W while cooling. Popular models include the LG Dual Inverter and GEN COOL, Hisense Inverter Expert, Samsung Digital Inverter, Gree, Midea and Thermocool Genpal.',
     usedFor: 'Cooling one room, typically through the evening and night.',
     rationale:
-      'Air conditioners need a 48 V system, and hours of running would empty a small battery. It is the load that defines the Medium tier — the first design that takes an air conditioner at all.',
+      'An inverter air conditioner throttles its compressor once the room is cool, so over the counted hours it draws about 55 percent of its rated watts on average, not the full 900 W. Air conditioners need a 48 V system, and hours of running would empty a small battery. It is the load that defines the Medium tier, the first design that takes an air conditioner at all.',
   },
   'appliance:ac15': {
     title: 'AC, 1.5 HP inverter',
-    what: 'A 1.5 HP inverter air conditioner, about 1,100 W while cooling.',
+    what: 'A 1.5 HP inverter air conditioner, about 1,100 W while cooling. Popular models include the LG Dual Inverter and GEN COOL, Hisense Inverter Expert and Black Mirror, Samsung Digital Inverter, Gree, Midea and Thermocool Genpal.',
     usedFor: 'Cooling a larger room, or cooling faster than a 1 HP unit.',
     rationale:
-      'Same 48 V requirement as the 1 HP unit, with just over a fifth more draw. The planner keeps the sizes separate because a home with two 1.5 HP units is a different system from a home with one 1 HP unit.',
+      'An inverter air conditioner throttles its compressor once the room is cool, so over the counted hours it draws about 55 percent of its rated watts on average, not the full 1,100 W. Same 48 V requirement as the 1 HP unit, with just over a fifth more draw. The planner keeps the sizes separate because a home with two 1.5 HP units is a different system from a home with one 1 HP unit.',
   },
   'appliance:ac2': {
     title: 'AC, 2 HP inverter',
-    what: 'A 2 HP inverter air conditioner, about 1,500 W while cooling.',
+    what: 'A 2 HP inverter air conditioner, about 1,700 W while cooling. Popular models include the LG Dual Inverter, Hisense Inverter Expert, Samsung Digital Inverter, Gree, Midea and Thermocool Genpal.',
     usedFor: 'Cooling a large room or open-plan space.',
     rationale:
-      'A 2 HP air conditioner only fits the Large design. It is the single load most likely to push a home out of scope — if it is in the load, the planner will say so plainly.',
+      'An inverter air conditioner throttles its compressor once the room is cool, so over the counted hours it draws about 55 percent of its rated watts on average, not the full 1,700 W. A 2 HP air conditioner only fits the Large design. It is the single load most likely to push a home out of scope, so if it is in the load, the planner will say so plainly.',
   },
   'appliance:ac1nv': {
     title: 'AC, 1 HP non-inverter',
     what: 'A 1 HP fixed-speed (non-inverter) air conditioner, drawing about 800 W while cooling.',
     usedFor: 'Cooling one room, typically six hours a day.',
     rationale:
-      'Most older Lagos homes run fixed-speed ACs, and they start hard — about 3× running watts, 2,400 W at start-up — where an inverter unit soft-starts. That start-up is what sizes the inverter, so the two kinds are kept separate in the library.',
+      'A fixed-speed compressor runs flat out whenever it is on, so over the counted hours it draws about 80 percent of its rated watts on average, far more than an inverter unit at about 55 percent. Most older Lagos homes run fixed-speed ACs, and they start hard, about 3 times running watts, 2,400 W at start-up, where an inverter unit soft-starts. That start-up is what sizes the inverter, so the two kinds are kept separate in the library.',
   },
   'appliance:ac15nv': {
     title: 'AC, 1.5 HP non-inverter',
     what: 'A 1.5 HP fixed-speed (non-inverter) air conditioner, drawing about 1,200 W while cooling.',
     usedFor: 'Cooling a larger room, typically six hours a day.',
     rationale:
-      'The start-up surge is the honest disagreement in the library: Feezlinkz says 3,500–4,500 W, Kara says 2,000–2,500 W, and the 3–4× rule says 3,300–5,600 W. The planner uses 4,000 W and prints the range, so the sizing stays on the safe side.',
+      'A fixed-speed compressor runs flat out whenever it is on, so over the counted hours it draws about 80 percent of its rated watts on average, far more than an inverter unit at about 55 percent. The start-up surge is the honest disagreement in the library: Feezlinkz says 3,500 to 4,500 W, Kara says 2,000 to 2,500 W, and the 3 to 4 times rule says 3,300 to 5,600 W. The planner uses 4,000 W and prints the range, so the sizing stays on the safe side.',
   },
   'appliance:ac2nv': {
     title: 'AC, 2 HP non-inverter',
     what: 'A 2 HP fixed-speed (non-inverter) air conditioner, drawing about 1,900 W while cooling.',
     usedFor: 'Cooling a large room or open-plan space, typically six hours a day.',
     rationale:
-      'The heaviest air conditioner in the library: 5,500 W at start-up. It only fits the Large design, and it is the load most likely to push a home out of scope — if it is in the load, the planner will say so plainly.',
+      'A fixed-speed compressor runs flat out whenever it is on, so over the counted hours it draws about 80 percent of its rated watts on average, far more than an inverter unit at about 55 percent. The heaviest air conditioner in the library: 5,500 W at start-up. It only fits the Large design, and it is the load most likely to push a home out of scope, so if it is in the load, the planner will say so plainly.',
   },
   'appliance:aircooler': {
     title: 'Air cooler, evaporative',
@@ -392,11 +420,11 @@ const HELP: Record<string, HelpContent> = {
       'A motor, so it surges at start-up, but it runs for seconds — the energy is tiny. It is in the library so a home with an automatic gate is complete.',
   },
   'appliance:ev': {
-    title: 'EV charger, slow',
-    what: 'A slow EV charger, drawing about 2,300 W while a car is plugged in.',
+    title: 'EV charger, slow (10 A)',
+    what: 'A slow EV charger at 10 A, drawing about 2,300 W while a car is plugged in.',
     usedFor: 'Charging an electric car at home, ideally in the daytime.',
     rationale:
-      'Charging an EV from solar needs a large system and daytime charging — at night it would empty the battery in hours. Most homes will charge from the grid or a large built system; the planner shows what it takes.',
+      'Charging an EV from solar needs a large system and daytime charging: at night it would empty the battery in hours. Most homes will charge from the grid or a large built system; the planner shows what it takes.',
   },
 
   'appliance:dcfan': {
@@ -584,12 +612,138 @@ const HELP: Record<string, HelpContent> = {
     rationale:
       'A 5 kWh pack is the right size for a 24 V essentials system — enough for the night, small enough to afford. Lithium (LiFePO₄) lasts roughly 6,000 cycles, about 9–10 years of daily use. Its price was not verified in the 4 Dec 2026 check: no 25.6 V 5 kWh pack was found at Fouani or CDCare, so confirm the price before budgeting.',
   },
-  'part:install-built': {
-    title: 'Installation labour (built system)',
-    what: 'Installation labour for a built system: mounting the panels, wiring, breakers, earthing, commissioning.',
-    usedFor: 'Turning a pile of parts into a working system, done by an installer.',
+  'part:install-small': {
+    title: 'Installation labour, small system (up to 3.5 kVA)',
+    what: 'Installation labour for a small built system up to 3.5 kVA: mounting the panels, wiring, breakers, earthing and commissioning.',
+    usedFor: 'Turning a pile of parts into a working small system, done by an installer.',
     rationale:
-      'A built system is not a DIY plug-in — the roof work, the wiring and the commissioning are skilled labour. The figure is an estimate (range ₦120,000–₦250,000); get a written quote, because it varies by roof and distance.',
+      'The tiered figure replaces the old flat ₦150,000 estimate: ₦200,000 was observed on 15 of 19 installer scenarios for systems up to 3.5 kVA. Get a written quote, because it varies by roof and distance.',
+  },
+  'part:install-large': {
+    title: 'Installation labour, large system (3.5–7.5 kVA)',
+    what: 'Installation labour for a large built system from 3.5 to 7.5 kVA: mounting, wiring, breakers, earthing and commissioning.',
+    usedFor: 'Turning a pile of parts into a working large system, done by an installer.',
+    rationale:
+      '₦300,000 was observed on the two 6 kVA installer scenarios. The 3.5–7.5 kVA boundary is chosen, not directly observed, because no scenario between 4 and 6 kVA was recorded, so get a written quote for your roof.',
+  },
+  'part:install-xl': {
+    title: 'Installation labour, XL system (over 7.5 kVA)',
+    what: 'Installation labour for an extra-large built system over 7.5 kVA: mounting, wiring, breakers, earthing and commissioning.',
+    usedFor: 'Turning a pile of parts into a working XL system, done by an installer.',
+    rationale:
+      '₦400,000 was observed once, on the 7.5 kVA scenario, which in fact specs an 8 kVA inverter, so the boundary is inferred, not measured. Big jobs can include structural work, so get a written quote.',
+  },
+  'part:install-tiers': {
+    title: 'Installation labour (tiered by system size)',
+    what: 'Installation labour is priced in three tiers by inverter size: ₦200,000 up to 3.5 kVA, ₦300,000 from 3.5 to 7.5 kVA, and ₦400,000 over 7.5 kVA.',
+    usedFor: 'Explaining why the installation line in a build changes with the size of the system.',
+    rationale:
+      'The tiers come from 19 installer scenarios, not a flat guess: small jobs cluster at ₦200,000 and the price rises with size. The middle and top boundaries are partly chosen, so a written quote still matters.',
+  },
+  'part:jinko-615': {
+    title: 'Jinko 615 W solar panel',
+    what: 'A 615 W solar panel from Jinko, the standard panel size installers fit in Nigeria.',
+    usedFor: 'The panel of the installer-average builds: five of them make about 3.1 kWp of array.',
+    rationale:
+      '₦135,000 is the installer rate, consistent across 19 installer scenarios and corroborated by a Jinko 620 W listing at the same price. At ₦219.5 per watt it is cheaper per watt than the 650 W retail panel.',
+  },
+  'part:longi-620': {
+    title: 'LONGi 620 W bifacial solar panel',
+    what: 'A 620 W bifacial panel from LONGi, a Tier-1 maker.',
+    usedFor: 'An alternative Tier-1 panel in the brand picker, for buyers who want LONGi rather than Jinko.',
+    rationale:
+      '₦141,000 from Betapawa, 4 Dec 2026, which is ₦227 per watt. Bifacial panels also catch light reflected off the roof or ground behind them.',
+  },
+  'part:longi-himo5-550': {
+    title: 'LONGi Hi-MO 5 550 W solar panel',
+    what: 'A 550 W panel from the LONGi Hi-MO 5 range, a Tier-1 maker.',
+    usedFor: 'A Tier-1 panel option for smaller arrays where a 550 W panel fits the roof better.',
+    rationale:
+      '₦165,000 from Betapawa, 4 Dec 2026, which is ₦300 per watt, the priciest per watt of the Tier-1 550 W panels, so it is an option, not the default.',
+  },
+  'part:canadian-hiku6-550': {
+    title: 'Canadian Solar HiKu6 550 W solar panel',
+    what: 'A 550 W panel from the Canadian Solar HiKu6 range, a Tier-1 maker.',
+    usedFor: 'A Tier-1 panel option in the brand picker, for buyers who want Canadian Solar.',
+    rationale:
+      '₦162,000 from Betapawa, 4 Dec 2026, which is ₦295 per watt. Canadian Solar sits with Jinko and LONGi on the bankability list importers use.',
+  },
+  'part:cworth-500': {
+    title: 'Cworth HC500 500 W solar panel',
+    what: 'A 500 W panel from Cworth.',
+    usedFor: 'The budget panel option in the picker, for smaller arrays and tighter budgets.',
+    rationale:
+      '₦115,000 from Betapawa, 4 Dec 2026, which is ₦230 per watt, the cheapest panel per watt in the picker after Jinko. Cworth is a newer name than the Tier-1 makers, so the price is the draw.',
+  },
+  'part:lifepo4-installer-avg': {
+    title: 'Generic LiFePO4 battery (installer average)',
+    what: 'Generic lithium iron phosphate battery capacity priced at ₦130,000 per kWh, the installer-average rate, not one brand on a shelf.',
+    usedFor: 'Pricing a build the way installers quote it, when no single battery brand has been chosen yet.',
+    rationale:
+      'The rate is consistent across 19 installer scenarios and corroborated by a Deiry 17 kWh build at ₦135,000 per kWh. It is a derived average, not a listing, and the branded price for the same capacity is shown alongside it.',
+  },
+  'part:hybrid-installer-avg': {
+    title: 'Generic hybrid inverter (installer average)',
+    what: 'Generic hybrid inverter capacity priced at about ₦95,000 per kVA, the installer-average rate, not one brand on a shelf.',
+    usedFor: 'Pricing a build the way installers quote it, when no single inverter brand has been chosen yet.',
+    rationale:
+      'The rate is consistent across 19 installer scenarios. It is a derived average, not a listing, and the branded price for the same size is shown alongside it.',
+  },
+  'part:deiry-17k': {
+    title: 'Deiry 17 kWh LiFePO4 battery',
+    what: 'A 17 kWh lithium iron phosphate battery from Deiry, the most-seen battery brand in the real builds.',
+    usedFor: 'The big battery of large builds: three of them make a 51 kWh bank.',
+    rationale:
+      '₦2,300,000 each in Aug/Sep 2026 builds, which is ₦135,000 per kWh and corroborates the installer-average battery rate. Deiry appears in 4 of the 13 real builds.',
+  },
+  'part:africell-5k1': {
+    title: 'Africell 5.1 kWh LiFePO4 battery',
+    what: 'A 5.1 kWh lithium iron phosphate battery from Africell.',
+    usedFor: 'A 5 kWh-class battery option in the brand picker, for builds around 5 kWh of storage.',
+    rationale:
+      '₦950,000 in an Aug 2026 build, receipt-verified, which is ₦186,000 per kWh. One of the two cleanest single-part prices in the real builds.',
+  },
+  'part:deye-5k12': {
+    title: 'Deye SE-G5.1 Pro-B 5.12 kWh',
+    what: 'A 5.12 kWh lithium battery from Deye, with a 10-year warranty.',
+    usedFor: 'A 5 kWh-class battery that pairs with Deye inverters without setup fuss.',
+    rationale:
+      '₦977,000 from solarinverter.ng, 11 Nov 2026. Deye is the market-leading inverter brand in Nigeria, and its own battery is the natural match.',
+  },
+  'part:deiry-3k7': {
+    title: 'Deiry 3.7 kWh LiFePO4 battery',
+    what: 'A 3.7 kWh lithium iron phosphate battery from Deiry.',
+    usedFor: 'A small-battery option for the smallest builds that need lithium storage.',
+    rationale:
+      '₦450,000 from a Nov 2024 build, two years old, so do not present it as a current price. It is kept as the only dated Deiry small-pack figure on file.',
+  },
+  'part:sako-6k2': {
+    title: 'SAKO 6.2 kVA hybrid inverter',
+    what: 'A 6.2 kVA hybrid inverter from SAKO, 48 V.',
+    usedFor: 'The budget 6 kVA inverter option in the brand picker.',
+    rationale:
+      '₦450,000 in an Aug 2026 build, receipt-verified, which is ₦73,000 per kVA, and corroborated by a Jumia listing at ₦470,000. SAKO is the budget pick among the popular inverter brands.',
+  },
+  'part:sako-2k': {
+    title: 'SAKO 2 kVA hybrid inverter',
+    what: 'A 2 kVA hybrid inverter from SAKO.',
+    usedFor: 'The inverter of the smallest grid-charged backup build on the real-builds list.',
+    rationale:
+      '₦250,000 from a build receipt that carries no date, so confirm before budgeting. The build it comes from has no panels, so it is a backup system, not a solar system on its own.',
+  },
+  'part:tubular-installer-avg': {
+    title: 'Tubular battery, generic (installer average)',
+    what: 'Generic tall tubular battery capacity priced at ₦80,000 per kWh, the installer-average rate for the budget battery class.',
+    usedFor: 'Pricing the budget battery option: tubular is still the cheapest way to store a kilowatt-hour in Nigeria.',
+    rationale:
+      'Tubular gives 50% usable depth of discharge against 80% for lithium, so a tubular bank needs more nameplate capacity for the same usable energy, and it is refreshed around year 4. The rate is derived from installer scenarios, not a listing.',
+  },
+  'part:itel-8k': {
+    title: 'itel Energy 8 kVA 48 V hybrid inverter',
+    what: 'An 8 kVA 48 V hybrid inverter from itel, with an inbuilt 16,000 W MPPT charge controller.',
+    usedFor: 'The 8 kVA inverter option in the brand picker, for builds that outgrow 6 kVA.',
+    rationale:
+      '₦880,000 from Jumia, checked 4 Dec 2026, in stock with low stock. itel is better known for power stations, but its 8 kVA hybrid is a real stocked inverter.',
   },
   'part:delivery': {
     title: 'Delivery',
@@ -1155,7 +1309,7 @@ const HELP: Record<string, HelpContent> = {
     what: 'An ordered day schedule for the heavy appliances: each step is one appliance (or a compatible pair) with a time window, and the steps run one after another.',
     usedFor: 'Sparing use — iron, then pump, then washing, then cooking, then the AC — instead of everything at once.',
     rationale:
-      'Only one step runs at a time, so the system carries the biggest step (plus its start-up surge), not the sum of all of them. The recommended sequence is Peter’s example: iron → pump → washing → induction + blender → AC 8 h in peak sun → standing fan evening through night.',
+      'Only one step runs at a time, so the system carries the biggest step (plus its start-up surge), not the sum of all of them. The recommended sequence is the user’s example: iron → pump → washing → induction + blender → AC 8 h in peak sun → standing fan evening through night.',
   },
   'comp:when-solar': {
     title: 'When: Solar hours only (11am–3pm)',

@@ -15,6 +15,8 @@ type Lib = {
   note: string;
   on: boolean;
   qty: number;
+  acKind?: string;
+  dcOnly?: boolean;
 };
 const APPLIANCES = appliancesData.appliances as Lib[];
 const byId = new Map(APPLIANCES.map((a) => [a.id, a]));
@@ -29,8 +31,8 @@ const NEW_IDS = [
 ];
 
 describe('Lagos family-home catalogue (4 Dec 2026)', () => {
-  it('has 65 appliances: the 36 from before plus the 29 researched items', () => {
-    expect(APPLIANCES.length).toBe(65);
+  it('has 69 appliances: the 65 from before, minus wash and freezer, plus two wash entries, two freezer entries and two DC pumps', () => {
+    expect(APPLIANCES.length).toBe(69);
     expect(NEW_IDS.length).toBe(29);
   });
 
@@ -130,5 +132,96 @@ describe('Lagos family-home catalogue (4 Dec 2026)', () => {
     for (const a of APPLIANCES) {
       expect(['Everyday', 'Work', 'Kitchen', 'Heavy loads', 'Cooling']).toContain(a.group);
     }
+  });
+
+  it('splits the washing machine into two pickable entries and removes the generic one', () => {
+    expect(byId.has('wash'), 'generic wash is removed').toBe(false);
+    const top = byId.get('wash-top')!;
+    expect(top.name).toBe('Washing machine, top-load / twin-tub');
+    expect(top.watts).toBe(500);
+    expect(top.surgeWatts).toBe(1200);
+    expect(top.hours).toBe(1);
+    expect(top.group).toBe('Heavy loads');
+    const front = byId.get('wash-front')!;
+    expect(front.name).toBe('Washing machine, front-load (heater on)');
+    expect(front.watts).toBe(2100);
+    expect(front.surgeWatts).toBe(2100);
+    expect(front.hours).toBe(1);
+    expect(front.note).toContain('5 kVA');
+    expect(front.note).toContain('500 W');
+  });
+
+  it('splits the chest freezer into small and medium/large and removes the generic one', () => {
+    expect(byId.has('freezer'), 'generic freezer is removed').toBe(false);
+    const small = byId.get('freezer-small')!;
+    expect(small.watts).toBe(120);
+    expect(small.surgeWatts).toBe(500);
+    expect(small.kwhPerDay).toBe(0.78);
+    const large = byId.get('freezer-large')!;
+    expect(large.watts).toBe(150);
+    expect(large.surgeWatts).toBe(600);
+    expect(large.kwhPerDay).toBe(1.8);
+  });
+
+  it('corrects the 2 HP inverter AC to 1,700 W', () => {
+    expect(byId.get('ac2')!.watts).toBe(1700);
+    expect(byId.get('ac2')!.surgeWatts).toBe(3450);
+  });
+
+  it('flags every AC as inverter or non-inverter for the Phase 2 duty factor, and no other entry', () => {
+    for (const id of ['ac1', 'ac15', 'ac2']) {
+      expect(byId.get(id)!.acKind, `${id} is inverter`).toBe('inverter');
+    }
+    for (const id of ['ac1nv', 'ac15nv', 'ac2nv']) {
+      expect(byId.get(id)!.acKind, `${id} is non-inverter`).toBe('non-inverter');
+    }
+    for (const a of APPLIANCES) {
+      if (!['ac1', 'ac15', 'ac2', 'ac1nv', 'ac15nv', 'ac2nv'].includes(a.id)) {
+        expect(a.acKind, `${a.id} has no acKind`).toBeUndefined();
+      }
+    }
+  });
+
+  it('adds two DC solar pumps flagged dcOnly, with no AC inrush surge', () => {
+    const dc1 = byId.get('dc-pump-1hp')!;
+    expect(dc1.watts).toBe(750);
+    expect(dc1.surgeWatts).toBe(750);
+    expect(dc1.hours).toBe(1);
+    expect(dc1.dcOnly).toBe(true);
+    expect(dc1.note).toContain('260,000');
+    const dc2 = byId.get('dc-pump-2hp')!;
+    expect(dc2.watts).toBe(1500);
+    expect(dc2.surgeWatts).toBe(1500);
+    expect(dc2.hours).toBe(1);
+    expect(dc2.dcOnly).toBe(true);
+    expect(dc2.note).toContain('310,000');
+    for (const a of APPLIANCES) {
+      if (!['dc-pump-1hp', 'dc-pump-2hp'].includes(a.id)) {
+        expect(a.dcOnly, `${a.id} has no dcOnly`).toBeUndefined();
+      }
+    }
+  });
+
+  it('renames the pump to surface and adds the locked-rotor warning to both pumps', () => {
+    const pump = byId.get('pump')!;
+    expect(pump.name).toBe('Pumping machine, 1 HP (surface)');
+    expect(pump.watts).toBe(750);
+    expect(pump.note).toContain('10.1 kVA');
+    expect(pump.note).toContain('locked-rotor');
+    expect(pump.note).toContain('soft-start');
+    const borehole = byId.get('borehole')!;
+    expect(borehole.watts).toBe(1100);
+    expect(borehole.note).toContain('12.2 kVA');
+    expect(borehole.note).toContain('9.8 kVA');
+    expect(borehole.note).toContain('locked-rotor');
+  });
+
+  it('labels the fridge, printer and EV charger so the rate is visible in the picker', () => {
+    expect(byId.get('fridge')!.name).toBe('Fridge (single / double door, average)');
+    expect(byId.get('printer')!.name).toBe('Printer (inkjet)');
+    expect(byId.get('ev')!.name).toBe('EV charger, slow (10 A)');
+    expect(byId.get('fridge')!.watts).toBe(150);
+    expect(byId.get('printer')!.watts).toBe(50);
+    expect(byId.get('ev')!.watts).toBe(2300);
   });
 });

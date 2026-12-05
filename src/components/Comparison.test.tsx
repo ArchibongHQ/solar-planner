@@ -24,7 +24,7 @@ const PRICE_NUMBERS: Record<string, number> = Object.fromEntries(
   pricesData.prices.map((p) => [p.id, p.price]),
 );
 
-/** Peter's reference load: bulbs, fans, TV, decoder, laptop, phones, fridge. */
+/** the user's reference load: bulbs, fans, TV, decoder, laptop, phones, fridge. */
 function referenceLoad(): ApplianceSelection[] {
   const byId = Object.fromEntries(appliancesData.appliances.map((a) => [a.id, a]));
   const pick = (id: string): ApplianceSelection => {

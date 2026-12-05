@@ -5,7 +5,7 @@
  * day hands over between dayparts — AC in peak sun, then the standing
  * fan for evening and night.
  *
- * Peter's example is the recommended preset (iron → pump → washing →
+ * the user's example is the recommended preset (iron → pump → washing →
  * induction burner + blender → AC 8 h in peak sun → standing fan
  * evening through night), editable: add, remove, reorder steps and
  * change durations. Durations are the picker's hours — one source of
@@ -166,7 +166,7 @@ export default function ScheduleBuilder(props: Props) {
         <button
           type="button"
           onClick={props.onApplyPreset}
-          className="rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
+          className="min-h-11 rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover sm:min-h-10"
         >
           Use the recommended sequence
         </button>
@@ -240,7 +240,7 @@ export default function ScheduleBuilder(props: Props) {
                   type="button"
                   onClick={() => remove(i)}
                   aria-label={`Remove step ${i + 1}`}
-                  className="rounded-md px-2 py-1 text-sm font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+                  className="min-h-11 rounded-md px-2.5 py-1 text-sm font-medium text-red-600 hover:bg-red-50 sm:min-h-10 dark:hover:bg-red-950"
                 >
                   Remove
                 </button>

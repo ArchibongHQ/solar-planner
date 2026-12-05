@@ -2,7 +2,7 @@
 
 ## Feature round — "?" help pop-ups (4 Dec 2026)
 
-**Request (Peter, 4 Dec 2026):** every item and component on the planner gets a "?" button; clicking it opens a pop-up with what the product is, what it is used for, and the rationale for it.
+**Request (the user, 4 Dec 2026):** every item and component on the planner gets a "?" button; clicking it opens a pop-up with what the product is, what it is used for, and the rationale for it.
 
 ### What changed
 

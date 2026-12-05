@@ -7,7 +7,7 @@ import App from './App';
 // Silence React's "not configured to support act(...)" warning in vitest.
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-/** The approved link, exactly as Peter shared it. */
+/** The approved link, exactly as the user shared it. */
 const APPROVED_QUERY =
   '?load=bulb:8:6,fan:3:10,tv:1:6,dec:1:12,lap:1:8,phone:3:3,fridge:1' +
   '&budget=5000000&state=FCT%2C%20Abuja&price=209.5&when=even';
@@ -64,6 +64,25 @@ describe('app renders the approved load', () => {
     expect(text).toContain('33,813');
     expect(text).toContain('5.4');
     expect(text).not.toContain('Out of scope');
+  });
+
+  it('Q3: the Add and recommended-sequence buttons meet the 40 px tap target', async () => {
+    root = createRoot(container);
+    await act(async () => {
+      root?.render(<App />);
+    });
+    const addBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Add',
+    );
+    expect(addBtn).toBeDefined();
+    expect(addBtn!.className).toContain('min-h-11');
+    expect(addBtn!.className).toContain('sm:min-h-10');
+    const seqBtn = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Use the recommended sequence',
+    );
+    expect(seqBtn).toBeDefined();
+    expect(seqBtn!.className).toContain('min-h-11');
+    expect(seqBtn!.className).toContain('sm:min-h-10');
   });
 
   it('shows the right-sized builds on the Compare tab', async () => {
@@ -338,5 +357,156 @@ describe('app renders the approved load', () => {
       URL.createObjectURL = origCreate;
       URL.revokeObjectURL = origRevoke;
     }
+  });
+});
+
+describe('Phase 3 — brand picker flows into the builds', () => {
+  let root: Root | null = null;
+  let container: HTMLDivElement;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    window.history.replaceState(null, '', APPROVED_QUERY);
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    act(() => {
+      root?.unmount();
+    });
+    root = null;
+    container.remove();
+    document.body.innerHTML = '';
+  });
+
+  it('shows the brand picker on the Planner tab with the recommended defaults, and the Compare builds carry the brands and basis', async () => {
+    root = createRoot(container);
+    await act(async () => {
+      root?.render(<App />);
+    });
+    expect(container.textContent).toContain('Choose your brands');
+    const invSelect = container.querySelector(
+      'select[aria-label="Inverter brand"]',
+    ) as HTMLSelectElement;
+    expect(invSelect.value).toBe('deye');
+    const compareTab = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Compare',
+    );
+    await act(async () => {
+      compareTab?.click();
+    });
+    const before = container.textContent ?? '';
+    expect(before).toContain('branded retail');
+    expect(before).toContain('Excludes unpriced items');
+    // Switching the inverter brand to Growatt reprices the builds.
+    const plannerTab = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Planner',
+    );
+    await act(async () => {
+      plannerTab?.click();
+    });
+    setSelectValue(
+      container.querySelector('select[aria-label="Inverter brand"]') as HTMLSelectElement,
+      'growatt',
+    );
+    await act(async () => {
+      compareTab?.click();
+    });
+    const after = container.textContent ?? '';
+    expect(after).not.toBe(before);
+  });
+
+  it('shows the median-build benchmark and the generator-cost model on the Money tab', async () => {
+    root = createRoot(container);
+    await act(async () => {
+      root?.render(<App />);
+    });
+    const moneyTab = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Money',
+    );
+    await act(async () => {
+      moneyTab?.click();
+    });
+    // The median is computed from builds.json when the Money tab
+    // opens (F6) — poll until the lazy load lands.
+    for (let i = 0; i < 20; i++) {
+      if (container.textContent?.includes('The typical real build costs')) break;
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 50));
+      });
+    }
+    const text = container.textContent ?? '';
+    expect(text).toContain('The typical real build costs');
+    expect(text).toContain('₦2,200,000');
+    expect(text).toContain('What a generator costs instead');
+    expect(text).toContain('Petrol (litres a day)');
+  });
+
+  it('shows the grouped navigation and the new Learn tabs', async () => {
+    root = createRoot(container);
+    await act(async () => {
+      root?.render(<App />);
+    });
+    const text = container.textContent ?? '';
+    expect(text).toContain('Plan tools');
+    expect(text).toContain('Learn');
+    expect(text).toContain('Real Builds');
+    expect(text).toContain('Scenarios');
+    expect(text).toContain('How it works');
+    expect(text).toContain('Scam watch');
+    const buildsTab = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Real Builds',
+    );
+    await act(async () => {
+      buildsTab?.click();
+    });
+    // The lazy load needs a tick under test.
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 100));
+    });
+    expect(container.textContent).toContain('13 real Nigerian builds');
+  });
+
+  it('applies a scenario with its stated hours, not the catalogue hours (F2)', async () => {
+    root = createRoot(container);
+    await act(async () => {
+      root?.render(<App />);
+    });
+    const scenariosTab = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === 'Scenarios',
+    );
+    expect(scenariosTab).toBeDefined();
+    await act(async () => {
+      scenariosTab?.click();
+    });
+    // The lazy scenario data needs a tick under test.
+    for (let i = 0; i < 20; i++) {
+      if (container.textContent?.includes('hair salon')) break;
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 50));
+      });
+    }
+    expect(container.textContent).toContain('hair salon');
+    const card = [...container.querySelectorAll('article')].find((a) =>
+      a.textContent?.includes('hair salon'),
+    )!;
+    const applyBtn = [...card.querySelectorAll('button')].find(
+      (b) => b.textContent === 'Use this scenario',
+    )!;
+    await act(async () => {
+      applyBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    // Back on the planner: the hair dryer runs 3 h a day — the
+    // scenario states 3 h, the catalogue says 0.25 h — and the load
+    // is ~6.6 kWh/day, not ~3.3.
+    const nameSpan = [...container.querySelectorAll('span')].find(
+      (s) => s.textContent === 'Hair dryer',
+    )!;
+    const dryerCard = nameSpan.closest('div.rounded-xl')!;
+    const outputs = [...dryerCard.querySelectorAll('output')];
+    expect(outputs).toHaveLength(2);
+    expect(outputs[1].textContent).toContain('3');
+    expect(container.textContent).toContain('6.6');
   });
 });

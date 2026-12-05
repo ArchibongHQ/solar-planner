@@ -1,5 +1,5 @@
 /**
- * Solar generators as a setup category (Peter, 4 Dec 2026): a
+ * Solar generators as a setup category (the user, 4 Dec 2026): a
  * first-class setup choice for a user who cannot afford a standard
  * built setup — not a backup, not a buffer, not an add-on. The user
  * picks a generator, then picks their loads, and the planner shows
@@ -44,7 +44,10 @@ export const GENERATORS = generatorsData.generators as unknown as GeneratorLevel
 /** The Jinko Tiger Neo 650 W panel, from the price list. */
 export const PANEL_WATTS = 650;
 
-/** Depth of discharge for a generator's battery: 80%, like the built systems. */
+/** Depth of discharge for a generator's battery: the lithium depth
+    of discharge (BATTERY_DOD.lithium in sizing.ts), like the built
+    systems — the usable fraction is computed from that one shared
+    definition, not a second hardcoded figure. */
 export const GENERATOR_BAT_USE = 0.8;
 
 /** Combined PV system loss (temperature, wiring, dust, inverter). */

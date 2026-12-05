@@ -170,7 +170,14 @@ function PowerChart({
       <polyline points={line((s) => s.batteryKw)} fill="none" stroke="var(--chart-battery, #059669)" strokeWidth="2" />
       <line x1={x(minute)} y1={CHART_PAD_TOP} x2={x(minute)} y2={CHART_H - CHART_PAD_BOTTOM} stroke="var(--chart-now, #111827)" strokeWidth="1" strokeDasharray="4 3" />
       {[0, 360, 720, 1080, 1440].map((m) => (
-        <text key={m} x={x(m)} y={CHART_H - 8} textAnchor="middle" fontSize="11" fill="var(--chart-muted, #6b7487)">
+        <text
+          key={m}
+          x={m === 1440 ? x(m) - 2 : x(m)}
+          y={CHART_H - 8}
+          textAnchor={m === 1440 ? 'end' : 'middle'}
+          fontSize="11"
+          fill="var(--chart-muted, #6b7487)"
+        >
           {clockLabel(m)}
         </text>
       ))}

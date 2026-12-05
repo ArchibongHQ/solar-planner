@@ -7,11 +7,32 @@
 
 import type { LoadSummary, SystemSpec } from '../engine/sizing';
 import { calcLoad } from '../engine/sizing';
+import type { CustomBuild } from '../engine/optimizer';
+import type { BrandSelection, PriceBasis } from '../engine/brands';
 import type { PlannerState } from './planner';
 import { selectionsOf } from './planner';
 import { bosLinesFor, bosTotalFor, type BosChoice, type BosInput } from '../engine/bos';
 import { fmt, naira } from './format';
 import pricesData from '../data/prices.json';
+import brandsData from '../data/brands.json';
+
+const BRAND_NAMES = new Map<string, string>(
+  (['inverters', 'batteries', 'panels'] as const).flatMap((cls) =>
+    (brandsData[cls] as { id: string; name: string }[]).map(
+      (b) => [b.id, b.name] as [string, string],
+    ),
+  ),
+);
+
+/** The right-sized build the report carries, with the brands and
+    basis that priced it. Named systems keep their fixed parts and
+    do not reprice by brand, so the report shows the brands on the
+    right-sized build, not on the named verdict. */
+export interface ReportBuild {
+  build: CustomBuild | null;
+  brands: Required<BrandSelection>;
+  basis: PriceBasis;
+}
 
 /** Escape the five characters that can break out of HTML text/attributes. */
 export function escapeHtml(s: string): string {
@@ -30,6 +51,7 @@ export function buildReportHtml(
   verdictCost: number | null,
   gridMonthly: number,
   bos?: { choice: BosChoice; input: BosInput } | null,
+  reportBuild?: ReportBuild | null,
 ): string {
   const rows = load.items
     .map(
@@ -91,5 +113,14 @@ export function buildReportHtml(
       bosHtml = `<h2>Protection, cabling &amp; earthing — individual components</h2><ul>${lines}</ul><p><strong>Protection total: ${naira(summary.cost)}</strong>${summary.unpricedCount > 0 ? ` — ${summary.unpricedCount} line${summary.unpricedCount === 1 ? '' : 's'} ${summary.unpricedCount === 1 ? 'has' : 'have'} no stocked price and ${summary.unpricedCount === 1 ? 'is' : 'are'} not in this total; ask your installer.` : ''}</p>`;
     }
   }
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Solar plan — ${stateName}</title><style>body{font-family:system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;color:#111827}h1{font-size:24px;border-bottom:3px solid #FFB800;padding-bottom:8px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #D9DEE8;padding:6px 4px;text-align:left}small{color:#4B5565}</style></head><body><h1>Solar plan — ${stateName}</h1><p><small>Solar Planner by ArchibongHQ · ${new Date().toLocaleDateString('en-NG')}</small></p><h2>Your load</h2><table><tr><th>Appliance</th><th>Size</th><th>Use</th></tr>${rows}</table><p><strong>${load.dailyKwh.toFixed(2)} kWh a day · ${fmt(load.peakW)} W peak · ${fmt(load.surgeW)} W surge.</strong></p><p>On the grid: about ${naira(gridMonthly)} a month at ₦${state.price.toFixed(2)} per kWh.</p>${scheduleHtml}<h2>Recommended system</h2>${verdict ? `<p><strong>${escapeHtml(verdict.name)}</strong> — ${verdict.inverterKw} kW · ${verdict.batteryKwh} kWh · ${verdict.pvKwp} kWp · ${verdictCost != null ? naira(verdictCost) + ' equipment' : ''}.</p><p>${escapeHtml(verdict.blurb)}</p>` : '<p>No named system fits this load — ask an installer for a custom design.</p>'}${bosHtml}<p><small>Prices checked ${pricesData.lastChecked}. A reference, not a quote — confirm price and stock before you buy.</small></p></body></html>`;
+  let buildHtml = '';
+  if (reportBuild?.build) {
+    const b = reportBuild.build;
+    const brandLine = `Brands: ${escapeHtml(BRAND_NAMES.get(reportBuild.brands.inverter) ?? reportBuild.brands.inverter)} inverter · ${escapeHtml(BRAND_NAMES.get(reportBuild.brands.battery) ?? reportBuild.brands.battery)} battery · ${escapeHtml(BRAND_NAMES.get(reportBuild.brands.panel) ?? reportBuild.brands.panel)} panels. Basis: ${reportBuild.basis === 'installer' ? 'installer average' : 'branded retail'}.`;
+    const parts = b.parts
+      .map((p) => `<li>${p.qty} × ${escapeHtml(p.name)} — ${naira(p.cost)}</li>`)
+      .join('');
+    buildHtml = `<h2>Right-sized build — ${escapeHtml(b.label)}</h2><p>${brandLine}</p><ul>${parts}</ul><p><strong>Total: ${naira(b.totalCost)}</strong>${b.excludesUnpriced ? ` — excludes unpriced items${b.unpricedParts.length > 0 ? `: ${escapeHtml(b.unpricedParts.join(', '))}` : ''}.` : '.'}</p>`;
+  }
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Solar plan — ${stateName}</title><style>body{font-family:system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;color:#111827}h1{font-size:24px;border-bottom:3px solid #FFB800;padding-bottom:8px}table{width:100%;border-collapse:collapse}td,th{border-bottom:1px solid #D9DEE8;padding:6px 4px;text-align:left}small{color:#4B5565}</style></head><body><h1>Solar plan — ${stateName}</h1><p><small>Solar Planner by ArchibongHQ · ${new Date().toLocaleDateString('en-NG')}</small></p><h2>Your load</h2><table><tr><th>Appliance</th><th>Size</th><th>Use</th></tr>${rows}</table><p><strong>${load.dailyKwh.toFixed(2)} kWh a day · ${fmt(load.peakW)} W peak · ${fmt(load.surgeW)} W surge.</strong></p><p>On the grid: about ${naira(gridMonthly)} a month at ₦${state.price.toFixed(2)} per kWh.</p>${scheduleHtml}<h2>Recommended system</h2>${verdict ? `<p><strong>${escapeHtml(verdict.name)}</strong> — ${verdict.inverterKw} kW · ${verdict.batteryKwh} kWh · ${verdict.pvKwp} kWp · ${verdictCost != null ? naira(verdictCost) + ' equipment' : ''}.</p><p>${escapeHtml(verdict.blurb)}</p>` : '<p>No named system fits this load — ask an installer for a custom design.</p>'}${bosHtml}${buildHtml}<p><small>Prices checked ${pricesData.lastChecked}. A reference, not a quote — confirm price and stock before you buy.</small></p></body></html>`;
 }

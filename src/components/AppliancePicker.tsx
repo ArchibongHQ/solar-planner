@@ -64,7 +64,7 @@ function Stepper({
         </button>
         <output className="w-12 text-center font-mono text-sm font-semibold">
           {value}
-          <span className="text-xs font-normal text-stone-500"> {unit}</span>
+          <span className="text-xs font-normal text-stone-500 dark:text-stone-400"> {unit}</span>
         </output>
         <button
           type="button"
@@ -295,7 +295,7 @@ export default function AppliancePicker(props: Props) {
                       type="button"
                       onClick={() => props.onRemoveCustom(c.id)}
                       aria-label={`Remove ${c.name}`}
-                      className="rounded-md px-2 py-1 text-xs font-medium text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
+                      className="min-h-11 rounded-md px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 sm:min-h-10 dark:hover:bg-red-950"
                     >
                       Remove
                     </button>
@@ -373,7 +373,7 @@ export default function AppliancePicker(props: Props) {
             <button
               type="button"
               onClick={addCustom}
-              className="rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
+              className="min-h-11 rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover sm:min-h-10"
             >
               Add
             </button>

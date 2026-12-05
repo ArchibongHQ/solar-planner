@@ -10,13 +10,16 @@
      The app already speaks `stone-*` everywhere; the stone scale is
      remapped here so every surface retints from this one place.
      Light: page #F5F7FA, card #FFFFFF, raised #ECEFF4.
-     Dark: page #0B1120, card #111827, raised #1A2233 / #232F45. */
+     Dark: page #0B1120, card #111827, raised #1A2233 / #232F45.
+     Muted #626B7C (not #6B7487): the old value was 4.37:1 on the
+     page background and 4.07:1 on raised #ECEFF4 — below WCAG AA.
+     #626B7C is 5.00:1 on the page, 4.66:1 raised, 5.37:1 on white. */
   --color-stone-50: #f5f7fa;
   --color-stone-100: #eceff4;
   --color-stone-200: #d9dee8;
   --color-stone-300: #b9c1d0;
   --color-stone-400: #8a94a8;
-  --color-stone-500: #6b7487;
+  --color-stone-500: #626b7c;
   --color-stone-600: #4b5565;
   --color-stone-700: #232f45;
   --color-stone-800: #1a2233;
@@ -146,4 +149,24 @@ input[type="range"] {
   html {
     scroll-behavior: auto;
   }
+}
+
+/* Scroll reveal for Read pages only (Real Builds, How it works, Scam
+   watch, Scenarios). A stepped entrance: opacity + translateY, 500ms,
+   stagger via inline transition-delay. Operate surfaces never use it.
+   Under reduced motion the block above kills the transition, so the
+   class change applies instantly and nothing stays hidden. */
+.reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition:
+    opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal-fade {
+  transform: none;
+}
+.reveal-visible {
+  opacity: 1;
+  transform: none;
 }

@@ -64,6 +64,13 @@ export default function Comparison(props: Props) {
           Sized exactly to your load, then snapped to real parts you can buy.
           The fixed tiers leave a gap — these fill it. Prices include
           installation, delivery and VAT.
+          {builds.length > 0 && (
+            <>
+              {' '}Priced on the{' '}
+              {builds[0].basis === 'installer' ? 'installer-average' : 'branded retail'} basis,
+              with the brands you picked — one basis per total, never mixed.
+            </>
+          )}
         </p>
         {builds.length === 0 ? (
           <p className="mt-3 text-sm">
@@ -110,11 +117,23 @@ export default function Comparison(props: Props) {
                   )}
                 </h3>
                 <p className="mt-1 font-mono text-2xl font-medium">{naira(cardTotal)}</p>
+                {b.excludesUnpriced && (
+                  <p className="mt-1 text-xs font-semibold text-stone-500 dark:text-stone-400">
+                    Excludes unpriced items
+                    {b.unpricedParts.length > 0 ? `: ${b.unpricedParts.join(', ')}` : ''} — the
+                    total is honest about what it does not cover.
+                  </p>
+                )}
                 <ul className="mt-2 space-y-1 text-sm text-stone-700 dark:text-stone-300">
                   <li>
-                    {b.inverterKw} kW inverter · {b.panels} × 650 W panels ({b.pvKwp} kWp)
+                    {b.inverterKw} kW inverter · {b.panels} ×{' '}
+                    {b.panels > 0 ? Math.round((b.pvKwp * 1000) / b.panels) : 0} W panels (
+                    {b.pvKwp} kWp)
                   </li>
-                  <li>{b.batteryKwh} kWh lithium battery</li>
+                  <li>
+                    {b.batteryKwh} kWh {b.batteryClass === 'tubular' ? 'tubular' : 'lithium'}{' '}
+                    battery
+                  </li>
                   <li>About {b.roofM2} m² of roof</li>
                   <li>
                     {b.autonomyDays === 1 ? 'One night' : `${b.autonomyDays} nights`} of battery
@@ -148,7 +167,7 @@ export default function Comparison(props: Props) {
                     <li className="flex justify-between gap-2">
                       <span className="inline-flex items-center gap-1.5">
                         Installation
-                        <HelpButton helpId="part:install-built" label="Installation labour" />
+                        <HelpButton helpId="part:install-tiers" label="Installation labour" />
                       </span>
                       <span className="font-mono">{naira(b.installCost)}</span>
                     </li>

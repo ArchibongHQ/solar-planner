@@ -18,12 +18,12 @@
  *    total is exactly the planner's daily kWh. The inverter's idle
  *    draw is flat, all day.
  *  - Battery: charges when solar beats the load, discharges at night.
- *    Only the usable share (80% depth of discharge for lithium) can
- *    be drawn — the battery never drops below its 20% floor. Charging
- *    loses the round-trip loss (3%). When the battery is full the
- *    spare solar is unused (planned off-grid: there is nowhere to
- *    export it), and when it is empty the unserved load is recorded
- *    as a shortfall, never hidden.
+ *    Only the usable share (the class's depth-of-discharge fraction)
+ *    can be drawn — the battery never drops below its floor.
+ *    Charging loses the round-trip loss (3%). When the battery is
+ *    full the spare solar is unused (planned off-grid: there is
+ *    nowhere to export it), and when it is empty the unserved load
+ *    is recorded as a shortfall, never hidden.
  *  - The day starts at the steady state: the simulation is run once
  *    from a full battery at midnight, and the day that is returned
  *    starts at the state of charge that run ended at — so the battery
@@ -34,9 +34,12 @@
  */
 
 import {
+  batteryDodFraction,
   DEFAULT_RULES,
+  dutyFactorFor,
   lineKwh,
   type ApplianceSelection,
+  type BatteryClass,
   type LoadSummary,
   type SizingRules,
   type SystemSpec,
@@ -95,7 +98,7 @@ export interface DaySimulation {
   batteryDeltaKwh: number;
   startSocPct: number;
   endSocPct: number;
-  /** Lowest SOC the battery is allowed to reach, % (20% at 80% DoD). */
+  /** Lowest SOC the battery is allowed to reach, % (the floor at the class's depth-of-discharge fraction). */
   minSocPct: number;
 }
 
@@ -111,7 +114,9 @@ export function applianceKwAt(
   nightShare: number,
 ): number {
   if (a.kwhPerDay != null) return (a.kwhPerDay * a.qty) / 24;
-  const hours = a.hoursPerDay ?? 0;
+  // The duty factor applies here too, so the curve's total is exactly
+  // the planner's daily kWh (lineKwh applies the same factor).
+  const hours = (a.hoursPerDay ?? 0) * dutyFactorFor(a);
   const inDay = minute >= DAY_START_MINUTE && minute < DAY_END_MINUTE;
   const windowHours = inDay ? hours * (1 - nightShare) : hours * nightShare;
   return (a.watts * a.qty * windowHours) / (DAYLIGHT_HOURS * 1000);
@@ -164,10 +169,17 @@ function runPass(
   nightShare: number,
   startStoredKwh: number,
   rules: SizingRules,
+  batteryClass: BatteryClass = 'lithium',
 ): { steps: DayStep[]; endStoredKwh: number; totals: Omit<DaySimulation, 'steps' | 'startSocPct' | 'endSocPct' | 'minSocPct'> } {
   const dtH = STEP_MINUTES / 60;
   const capacity = system.batteryKwh;
-  const minStored = capacity * (1 - rules.batUse);
+  // The usable share comes from the battery class (one shared
+  // definition — see usableKwh in sizing.ts), not a hardcoded
+  // fraction here. Tubular uses its own fraction; lithium uses the
+  // rules' usable share, which defaults to the lithium fraction.
+  const usableFraction =
+    batteryClass === 'tubular' ? batteryDodFraction('tubular') : rules.batUse;
+  const minStored = capacity * (1 - usableFraction);
   const chargeFactor = 1 - rules.batLoss;
   let stored = startStoredKwh;
 
@@ -268,20 +280,23 @@ export function simulateDay(
   sunHours: number,
   nightShare: number,
   rules: SizingRules = DEFAULT_RULES,
+  batteryClass: BatteryClass = 'lithium',
 ): DaySimulation {
   const solar = solarCurve(system.pvKwp, sunHours, rules);
   const capacity = system.batteryKwh;
-  const minSocPct = (1 - rules.batUse) * 100;
+  const usableFraction =
+    batteryClass === 'tubular' ? batteryDodFraction('tubular') : rules.batUse;
+  const minSocPct = (1 - usableFraction) * 100;
 
   if (capacity <= 0) {
-    const pass = runPass(load, system, solar, nightShare, 0, rules);
+    const pass = runPass(load, system, solar, nightShare, 0, rules, batteryClass);
     return { ...pass.totals, steps: pass.steps, startSocPct: 0, endSocPct: 0, minSocPct };
   }
 
   // Settling pass: start full at midnight, see where the day ends.
-  const settling = runPass(load, system, solar, nightShare, capacity, rules);
+  const settling = runPass(load, system, solar, nightShare, capacity, rules, batteryClass);
   const startStored = settling.endStoredKwh;
-  const pass = runPass(load, system, solar, nightShare, startStored, rules);
+  const pass = runPass(load, system, solar, nightShare, startStored, rules, batteryClass);
   return {
     ...pass.totals,
     steps: pass.steps,

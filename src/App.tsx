@@ -17,6 +17,8 @@ import {
   type PriceEntry,
   type PriceMap,
 } from './engine/optimizer';
+import { runtimeHours } from './engine/runtime';
+import type { PriceBasis } from './engine/brands';
 import { applySchedule, removeItemFromSchedule, type Schedule, type WhenChoice } from './engine/schedule';
 import { pickableGenerators } from './engine/generator';
 import {
@@ -33,7 +35,14 @@ import MoneyTab from './components/MoneyTab';
 import SystemDashboard from './components/SystemDashboard';
 import Dashboard from './components/Dashboard';
 import PricesPage from './components/PricesPage';
+import BrandPicker from './components/BrandPicker';
+import RealBuilds from './components/RealBuilds';
+import Scenarios, { type Scenario } from './components/Scenarios';
+import HowItWorks from './components/HowItWorks';
+import ScamWatch from './components/ScamWatch';
+import SubmitBuild from './components/SubmitBuild';
 import {
+  APPLIANCES,
   BANDS,
   STATES,
   WHEN_OPTIONS,
@@ -51,6 +60,7 @@ import {
   type WhenId,
 } from './lib/planner';
 import { storageGet, storageSet } from './lib/storage';
+import { buildsLoader, medianBuildTotal, type RealBuild } from './lib/builds';
 import { naira } from './lib/format';
 import { buildReportHtml } from './lib/report';
 import systemsData from './data/systems.json';
@@ -60,7 +70,7 @@ const SYSTEMS = systemsData.systems as unknown as SystemSpec[];
 const PRICE_MAP: PriceMap = Object.fromEntries(
   pricesData.prices.map((p) => [
     p.id,
-    { id: p.id, name: p.name, plain: p.plain, price: p.price, note: p.note, range: p.range, source: p.source },
+    { id: p.id, name: p.name, plain: p.plain, price: p.price, note: p.note, range: p.range, source: p.source, stock: (p as unknown as PriceEntry).stock },
   ]),
 );
 const PRICE_NUMBERS: Record<string, number> = Object.fromEntries(
@@ -70,7 +80,7 @@ const PRICE_NUMBERS: Record<string, number> = Object.fromEntries(
 // PriceEntry stock union, so the cast is exact, not a loose one.
 const PRICES: PriceEntry[] = pricesData.prices as unknown as PriceEntry[];
 
-type Tab = 'planner' | 'compare' | 'money' | 'system' | 'dashboard' | 'prices';
+type Tab = 'planner' | 'compare' | 'money' | 'system' | 'dashboard' | 'prices' | 'real-builds' | 'scenarios' | 'how-it-works' | 'scam-watch' | 'submit';
 
 /** "Drop the X" suggestions when the load is out of scope or over budget. */
 function dropSuggestions(
@@ -149,6 +159,34 @@ export default function App() {
   });
   const [copied, setCopied] = useState(false);
   const [reportError, setReportError] = useState<string | null>(null);
+  /** Median of the real builds, computed from builds.json (F6) —
+      loaded when the Money tab opens, so the first bundle stays
+      lean. Null until loaded; MoneyTab hides the benchmark then. */
+  const [medianBuild, setMedianBuild] = useState<number | null>(null);
+  useEffect(() => {
+    if (tab !== 'money' || medianBuild != null) return;
+    let cancelled = false;
+    buildsLoader
+      .load()
+      .then((file) => {
+        if (!cancelled) setMedianBuild(medianBuildTotal(file.builds));
+      })
+      .catch(() => {
+        // Median stays null; the benchmark stays hidden, not wrong.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [tab, medianBuild]);
+  /** A real build loaded from the Real Builds page: its total becomes
+      the planner budget and its spec is shown as a banner until
+      dismissed. */
+  const [loadedBuild, setLoadedBuild] = useState<{
+    id: string;
+    total: number;
+    inverterKva: number;
+    batteryKwh: number;
+  } | null>(null);
 
   // Theme
   useEffect(() => {
@@ -202,9 +240,17 @@ export default function App() {
     [load, night, planner.sunHours],
   );
   const builds = useMemo(
-    () => optimizeBuilds(load, optimizerNeed, PRICE_MAP),
-    [load, optimizerNeed],
+    () =>
+      optimizeBuilds(load, optimizerNeed, PRICE_MAP, undefined, {
+        brands: planner.brands,
+        basis: planner.basis,
+      }),
+    [load, optimizerNeed, planner.brands, planner.basis],
   );
+  /** The right-sized DC build, when the load is DC-only (no inverter). */
+  const dcBalanced = load.dcOnly
+    ? (builds.find((b) => b.variant === 'balanced') ?? null)
+    : null;
   const equipmentTotals = useMemo(
     () =>
       Object.fromEntries(
@@ -356,6 +402,11 @@ export default function App() {
         verdict && verdictBosInput && verdictChoice
           ? { choice: verdictChoice, input: verdictBosInput }
           : null,
+        {
+          build: builds.find((b) => b.variant === 'balanced') ?? null,
+          brands: planner.brands,
+          basis: planner.basis,
+        },
       );
       const blob = new Blob([html], { type: 'text/html' });
       const objectUrl = URL.createObjectURL(blob);
@@ -385,14 +436,81 @@ export default function App() {
     window.scrollTo({ top: 0 });
   };
 
+  /** One click pre-fills the planner from a scenario: its appliances
+      (with the scenario's hours where it states them, else the
+      library's hours), its state (worst-month sun) and its stated
+      budget as the starting budget. */
+  const applyScenario = (scenario: Scenario) => {
+    setPlanner((s) => {
+      const sel = { ...s.sel };
+      for (const a of APPLIANCES) sel[a.id] = { ...sel[a.id], on: false };
+      for (const item of scenario.appliances) {
+        const lib = APPLIANCES.find((a) => a.id === item.id);
+        if (!lib) continue;
+        sel[item.id] = { on: true, qty: item.qty, hours: item.hours ?? lib.hours };
+      }
+      const info = stateInfo(scenario.state);
+      return {
+        ...s,
+        sel,
+        custom: [],
+        whenMap: {},
+        schedule: { enabled: false, steps: [] },
+        state: scenario.state,
+        sunHours: info.worst,
+        sunEdited: false,
+        budget: scenario.budgetNGN,
+      };
+    });
+    setLoadedBuild(null);
+    setTab('planner');
+    window.scrollTo({ top: 0 });
+  };
+
+  /** "See how long it lasts for my home": the build's total becomes
+      the budget and its spec is shown as a banner on the Planner tab,
+      where the user picks their own appliances to see what it takes
+      to run them. */
+  const loadRealBuild = (build: RealBuild) => {
+    setLoadedBuild({
+      id: build.id,
+      total: build.totalPaidNGN,
+      inverterKva: build.inverterKva,
+      batteryKwh: build.batteryKwh,
+    });
+    setPlanner((s) => ({ ...s, budget: build.totalPaidNGN }));
+    setTab('planner');
+    window.scrollTo({ top: 0 });
+  };
+
+  const setBasis = (basis: PriceBasis) => patch({ basis });
+
   const info = stateInfo(planner.state);
-  const tabs: { id: Tab; label: string }[] = [
-    { id: 'planner', label: 'Planner' },
-    { id: 'compare', label: 'Compare' },
-    { id: 'money', label: 'Money' },
-    { id: 'system', label: 'System' },
-    { id: 'dashboard', label: 'Dashboard' },
-    { id: 'prices', label: 'Prices' },
+  // Navigation, grouped (C1): Plan tools / Learn / Data. The
+  // Design Taste pass owns the nav design; the grouping is the
+  // structure, so the tenth tab does not land as an accident.
+  const tabGroups: { label: string; tabs: { id: Tab; label: string }[] }[] = [
+    {
+      label: 'Plan tools',
+      tabs: [
+        { id: 'planner', label: 'Planner' },
+        { id: 'compare', label: 'Compare' },
+        { id: 'money', label: 'Money' },
+        { id: 'system', label: 'System' },
+        { id: 'dashboard', label: 'Dashboard' },
+      ],
+    },
+    {
+      label: 'Learn',
+      tabs: [
+        { id: 'real-builds', label: 'Real Builds' },
+        { id: 'scenarios', label: 'Scenarios' },
+        { id: 'how-it-works', label: 'How it works' },
+        { id: 'scam-watch', label: 'Scam watch' },
+        { id: 'submit', label: 'Submit a build' },
+      ],
+    },
+    { label: 'Data', tabs: [{ id: 'prices', label: 'Prices' }] },
   ];
 
   return (
@@ -470,26 +588,56 @@ export default function App() {
             </button>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-5xl flex-wrap gap-1.5 px-4 pb-3" aria-label="Sections">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              onClick={() => setTab(t.id)}
-              aria-current={tab === t.id ? 'page' : undefined}
-              className={`min-h-11 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap sm:min-h-10 ${
-                tab === t.id
-                  ? 'bg-accent text-on-accent'
-                  : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800'
-              }`}
-            >
-              {t.label}
-            </button>
+        <nav className="mx-auto flex max-w-5xl flex-wrap items-start gap-4 px-4 pb-3" aria-label="Sections">
+          {tabGroups.map((g) => (
+            <div key={g.label} className="flex flex-col gap-1">
+              <span className="px-1 text-[11px] font-semibold tracking-wide text-stone-500 uppercase dark:text-stone-400">
+                {g.label}
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {g.tabs.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setTab(t.id)}
+                    aria-current={tab === t.id ? 'page' : undefined}
+                    className={`min-h-11 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap sm:min-h-10 ${
+                      tab === t.id
+                        ? 'bg-accent text-on-accent'
+                        : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </nav>
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6">
+        {tab === 'planner' && loadedBuild && (
+          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-stone-200 bg-white p-4 text-sm dark:border-stone-800 dark:bg-stone-900">
+            <p>
+              <strong>Loaded a real build as your budget:</strong>{' '}
+              {naira(loadedBuild.total)} · {loadedBuild.inverterKva} kVA inverter ·{' '}
+              {loadedBuild.batteryKwh} kWh battery. Its battery lasts{' '}
+              {runtimeHours(loadedBuild.batteryKwh, 'lithium').at200W} h at 200 W,{' '}
+              {runtimeHours(loadedBuild.batteryKwh, 'lithium').at500W} h at 500 W and{' '}
+              {runtimeHours(loadedBuild.batteryKwh, 'lithium').at1000W} h at 1000 W (usable energy
+              only). Pick your appliances below and the planner sizes what it would take to run
+              them.
+            </p>
+            <button
+              type="button"
+              onClick={() => setLoadedBuild(null)}
+              className="ml-auto min-h-11 rounded-full border border-stone-300 px-3 py-1 text-xs font-semibold hover:bg-stone-100 sm:min-h-10 dark:border-stone-700 dark:hover:bg-stone-800"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
         {tab === 'planner' && (
           <div className="grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start">
             <div className="space-y-6">
@@ -747,6 +895,13 @@ export default function App() {
                 onApplyPreset={onApplyPreset}
                 onHours={onHours}
               />
+
+              <BrandPicker
+                selection={planner.brands}
+                onChange={(brands) => patch({ brands })}
+                prices={PRICE_MAP}
+                basis={planner.basis}
+              />
             </div>
 
             <div className="lg:sticky lg:top-4">
@@ -815,22 +970,36 @@ export default function App() {
             nightShare={night}
             installedTotal={verdictInstalled ? verdictInstalled.total : null}
             systemName={verdict ? verdict.name : null}
+            // Median of the real builds, computed from builds.json
+            // (F6) — loaded when the Money tab opens.
+            medianBuildNGN={medianBuild}
+            dcBuild={dcBalanced}
+            isDcOnly={load.dcOnly}
           />
         )}
 
         {tab === 'system' && (
-          <SystemDashboard
-            system={dashboardSystem}
-            systems={SYSTEMS}
-            load={load}
-            sunHours={planner.sunHours}
-            nightShare={night}
-            prices={PRICE_MAP}
-            installed={dashboardInstalled}
-            bosChoice={dashboardChoice}
-            onBosChange={(c) => setBosChoice(`system:${dashboardSystem.id}`, c)}
-            onSelectSystem={setSystemId}
-          />
+          <div className="space-y-6">
+            <BrandPicker
+              selection={planner.brands}
+              onChange={(brands) => patch({ brands })}
+              prices={PRICE_MAP}
+              basis={planner.basis}
+            />
+            <SystemDashboard
+              system={dashboardSystem}
+              systems={SYSTEMS}
+              load={load}
+              sunHours={planner.sunHours}
+              nightShare={night}
+              prices={PRICE_MAP}
+              installed={dashboardInstalled}
+              bosChoice={dashboardChoice}
+              onBosChange={(c) => setBosChoice(`system:${dashboardSystem.id}`, c)}
+              onSelectSystem={setSystemId}
+              stateName={planner.state}
+            />
+          </div>
         )}
 
         {tab === 'dashboard' && (
@@ -850,8 +1019,22 @@ export default function App() {
             prices={PRICES}
             lastChecked={pricesData.lastChecked}
             note={pricesData.note}
+            basis={planner.basis}
+            onBasisChange={setBasis}
           />
         )}
+
+        {tab === 'real-builds' && <RealBuilds prices={PRICE_MAP} onLoadBuild={loadRealBuild} />}
+
+        {tab === 'scenarios' && <Scenarios prices={PRICE_MAP} onApply={applyScenario} />}
+
+        {tab === 'how-it-works' && <HowItWorks />}
+
+        {tab === 'scam-watch' && (
+          <ScamWatch prices={PRICE_MAP} onOpenSubmit={() => setTab('submit')} />
+        )}
+
+        {tab === 'submit' && <SubmitBuild />}
       </main>
 
       <footer className="border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
@@ -861,7 +1044,7 @@ export default function App() {
               <span className="sun-disc" aria-hidden="true" />
               Solar Planner by ArchibongHQ
             </strong>{' '}
-            — built by Peter Archibong. Nothing you enter here is collected,
+            — built by ArchibongHQ. Nothing you enter here is collected,
             stored or tracked. The sums run on your own device.
           </p>
           <p className="mt-1">

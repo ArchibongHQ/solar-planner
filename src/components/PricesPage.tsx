@@ -1,12 +1,58 @@
 import type { PriceEntry } from '../engine/optimizer';
+import type { PriceBasis } from '../engine/brands';
 import { GENERATORS, type GeneratorLevel } from '../engine/generator';
 import { naira100 } from '../lib/format';
 import HelpButton from './HelpButton';
+import brandsData from '../data/brands.json';
 
 interface Props {
   prices: PriceEntry[];
   lastChecked: string;
   note: string;
+  /** The one price-basis switch (branded retail / installer average),
+      owned by the App — the two bases are never mixed in one total. */
+  basis: PriceBasis;
+  onBasisChange: (basis: PriceBasis) => void;
+}
+
+interface BrandModel {
+  name: string;
+  priceId: string | null;
+  note?: string;
+}
+
+interface BrandEntry {
+  id: string;
+  name: string;
+  models: BrandModel[];
+  positioning?: string;
+}
+
+const BRANDS = brandsData as unknown as {
+  inverters: BrandEntry[];
+  batteries: BrandEntry[];
+  panels: BrandEntry[];
+};
+
+/** The derived installer-average entries (no listing URL — a
+    derivation note in their own note field instead). */
+const INSTALLER_AVG_IDS = new Set([
+  'lifepo4-installer-avg',
+  'hybrid-installer-avg',
+  'tubular-installer-avg',
+  'install-small',
+  'install-large',
+  'install-xl',
+]);
+
+function formatChecked(lastChecked: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(lastChecked);
+  if (!m) return lastChecked;
+  const months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+  return `${parseInt(m[3], 10)} ${months[parseInt(m[2], 10) - 1]} ${m[1]}`;
 }
 
 function stockBadge(stock: string | undefined): { label: string; cls: string } {
@@ -94,13 +140,78 @@ function GeneratorRow({ g }: { g: GeneratorLevel }) {
   );
 }
 
-export default function PricesPage({ prices, lastChecked, note }: Props) {
+export default function PricesPage({ prices, lastChecked, note, basis, onBasisChange }: Props) {
   const generators = [...GENERATORS].sort((a, b) => {
     if (a.capacityWh == null && b.capacityWh == null) return 0;
     if (a.capacityWh == null) return 1;
     if (b.capacityWh == null) return -1;
     return a.capacityWh - b.capacityWh;
   });
+  const byId = new Map(prices.map((p) => [p.id, p]));
+  const branded = prices.filter((p) => !INSTALLER_AVG_IDS.has(p.id));
+  const installerAvg = prices.filter((p) => INSTALLER_AVG_IDS.has(p.id));
+  const checked = formatChecked(lastChecked);
+
+  const priceRows = (list: PriceEntry[]) => (
+    <tbody>
+      {list.map((p) => {
+        const badge = stockBadge(p.stock);
+        return (
+          <tr key={p.id} className="border-b border-stone-100 align-top dark:border-stone-800">
+            <td className="py-2 pr-2">
+              <span className="inline-flex items-center gap-1.5 font-semibold">
+                {p.name}
+                <HelpButton helpId={`part:${p.id}`} label={p.name} />
+              </span>
+              <span className="block text-xs text-stone-500 dark:text-stone-400">
+                {p.plain}
+                {p.unit ? ` · ${p.unit}` : ''}
+                {p.note ? ` · ${p.note}` : ''}
+              </span>
+            </td>
+            <td className="py-2 pr-2 font-mono whitespace-nowrap">
+              {p.price != null ? naira100(p.price) : '—'}
+            </td>
+            <td className="py-2 pr-2 whitespace-nowrap">{p.range || '—'}</td>
+            <td className="py-2 pr-2">
+              <span className={`rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${badge.cls}`}>
+                {badge.label}
+              </span>
+            </td>
+            <td className="py-2 pr-2 whitespace-nowrap">{checked}</td>
+            <td className="py-2">
+              {p.url ? (
+                <a href={p.url} target="_blank" rel="noreferrer" className="text-accent-ink hover:underline dark:text-accent">
+                  {p.source}
+                </a>
+              ) : (
+                p.source
+              )}
+            </td>
+          </tr>
+        );
+      })}
+    </tbody>
+  );
+
+  const priceTable = (list: PriceEntry[]) => (
+    <div className="overflow-x-auto">
+      <table className="w-full min-w-[560px] text-sm">
+        <thead>
+          <tr className="border-b border-stone-200 text-left text-xs text-stone-500 uppercase dark:border-stone-800 dark:text-stone-400">
+            <th className="py-2 pr-2 font-medium">Part</th>
+            <th className="py-2 pr-2 font-medium">Price</th>
+            <th className="py-2 pr-2 font-medium">Range seen</th>
+            <th className="py-2 pr-2 font-medium">Stock</th>
+            <th className="py-2 pr-2 font-medium">Checked</th>
+            <th className="py-2 font-medium">Source</th>
+          </tr>
+        </thead>
+        {priceRows(list)}
+      </table>
+    </div>
+  );
+
   return (
     <div className="space-y-8">
       <div>
@@ -109,57 +220,128 @@ export default function PricesPage({ prices, lastChecked, note }: Props) {
           Checked {lastChecked}. {note}
         </p>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-sm">
-          <thead>
-            <tr className="border-b border-stone-200 text-left text-xs text-stone-500 uppercase dark:border-stone-800 dark:text-stone-400">
-              <th className="py-2 pr-2 font-medium">Part</th>
-              <th className="py-2 pr-2 font-medium">Price</th>
-              <th className="py-2 pr-2 font-medium">Range seen</th>
-              <th className="py-2 pr-2 font-medium">Stock</th>
-              <th className="py-2 font-medium">Source</th>
-            </tr>
-          </thead>
-          <tbody>
-            {prices.map((p) => {
-              const badge = stockBadge(p.stock);
-              return (
-                <tr key={p.id} className="border-b border-stone-100 align-top dark:border-stone-800">
-                  <td className="py-2 pr-2">
-                    <span className="inline-flex items-center gap-1.5 font-semibold">
-                      {p.name}
-                      <HelpButton helpId={`part:${p.id}`} label={p.name} />
-                    </span>
-                    <span className="block text-xs text-stone-500 dark:text-stone-400">
-                      {p.plain}
-                      {p.unit ? ` · ${p.unit}` : ''}
-                      {p.note ? ` · ${p.note}` : ''}
-                    </span>
-                  </td>
-                  <td className="py-2 pr-2 font-mono whitespace-nowrap">
-                    {p.price != null ? naira100(p.price) : '—'}
-                  </td>
-                  <td className="py-2 pr-2 whitespace-nowrap">{p.range || '—'}</td>
-                  <td className="py-2 pr-2">
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold whitespace-nowrap ${badge.cls}`}>
-                      {badge.label}
-                    </span>
-                  </td>
-                  <td className="py-2">
-                    {p.url ? (
-                      <a href={p.url} target="_blank" rel="noreferrer" className="text-accent-ink hover:underline dark:text-accent">
-                        {p.source}
-                      </a>
-                    ) : (
-                      p.source
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+
+      <section className="rounded-2xl border border-stone-200 bg-white p-4 dark:border-stone-800 dark:bg-stone-900">
+        <h3 className="font-semibold">Price basis</h3>
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Price basis">
+          {(['retail', 'installer'] as const).map((b) => (
+            <button
+              key={b}
+              type="button"
+              onClick={() => onBasisChange(b)}
+              aria-pressed={basis === b}
+              className={`min-h-11 rounded-full border px-3 py-1.5 text-sm font-semibold sm:min-h-10 ${
+                basis === b
+                  ? 'border-accent bg-accent text-on-accent'
+                  : 'border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800'
+              }`}
+            >
+              {b === 'retail' ? 'Branded retail' : 'Installer average'}
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">
+          {basis === 'retail'
+            ? 'Branded retail is the basis in force: every build total is priced from per-model listings. The installer-average entries are shown below for comparison — the two bases are never mixed in one total.'
+            : 'Installer average is the basis in force: every build total is priced from the generic installer rates (battery ₦130,000/kWh, hybrid inverter ₦95,000/kVA, tubular ₦80,000/kWh, tiered install). The branded listings are shown below for comparison — the two bases are never mixed in one total.'}{' '}
+          Measured on the reference load, the installer basis is 12.1% cheaper than branded retail
+          — not ~25% as once estimated.
+        </p>
+      </section>
+
+      {basis === 'retail' ? (
+        <>
+          <section>
+            <h3 className="text-lg font-semibold">Branded retail</h3>
+            {priceTable(branded)}
+          </section>
+          <details>
+            <summary className="cursor-pointer text-sm font-medium">
+              Installer-average entries (derived, not listings)
+            </summary>
+            <div className="mt-2">{priceTable(installerAvg)}</div>
+          </details>
+        </>
+      ) : (
+        <>
+          <section>
+            <h3 className="text-lg font-semibold">Installer average</h3>
+            <p className="text-sm text-stone-600 dark:text-stone-400">
+              Generic rates derived from 19 Nigerian installer scenarios, Dec 2026 — no listing
+              URL, a derivation note on each entry instead.
+            </p>
+            {priceTable(installerAvg)}
+          </section>
+          <details>
+            <summary className="cursor-pointer text-sm font-medium">
+              Branded retail listings
+            </summary>
+            <div className="mt-2">{priceTable(branded)}</div>
+          </details>
+        </>
+      )}
+
+      <section>
+        <h3 className="text-lg font-semibold">Brand picker prices</h3>
+        <p className="text-sm text-stone-600 dark:text-stone-400">
+          Every model the brand picker can choose, with its price, source and check date. A model
+          with no verified price is listed as unpriced, never ₦0.
+        </p>
+        <div className="mt-3 grid gap-4 md:grid-cols-3">
+          {(
+            [
+              { label: 'Inverters', list: BRANDS.inverters },
+              { label: 'Batteries', list: BRANDS.batteries },
+              { label: 'Panels', list: BRANDS.panels },
+            ] as const
+          ).map(({ label, list }) => (
+            <div key={label} className="min-w-0">
+              <h4 className="font-semibold">{label}</h4>
+              <ul className="mt-2 space-y-2 text-sm">
+                {list.map((b) => (
+                  <li key={b.id}>
+                    <strong>{b.name}</strong>
+                    {b.positioning ? ` — ${b.positioning}` : ''}
+                    <ul className="mt-0.5 space-y-0.5">
+                      {b.models.map((m) => {
+                        const entry = m.priceId ? byId.get(m.priceId) : undefined;
+                        const priced =
+                          entry && entry.price > 0 && entry.stock !== 'out' ? entry : undefined;
+                        return (
+                          <li key={m.name} className="flex justify-between gap-2">
+                            <span className="min-w-0">
+                              {m.name}
+                              {m.note && (
+                                <span className="block text-xs text-stone-500 dark:text-stone-400">
+                                  {m.note}
+                                </span>
+                              )}
+                            </span>
+                            <span className="font-mono whitespace-nowrap">
+                              {priced ? (
+                                <>
+                                  {naira100(priced.price)}
+                                  <span className="block text-right text-xs whitespace-normal text-stone-500 dark:text-stone-400">
+                                    {priced.source} · {checked}
+                                  </span>
+                                </>
+                              ) : (
+                                <span className="whitespace-normal text-stone-500 dark:text-stone-400">
+                                  Not priced — no verified price found
+                                </span>
+                              )}
+                            </span>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
 
       <section>
         <h2 className="text-lg font-semibold">Solar generator levels</h2>

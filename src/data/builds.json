@@ -1,0 +1,773 @@
+{
+  "builds": [
+    {
+      "bankVoltage": "48V",
+      "bankVoltageNote": "Easy to expand later.",
+      "batteryKwh": 7.4,
+      "batteryType": "lithium",
+      "city": null,
+      "components": [
+        {
+          "brand": "SRNE",
+          "model": "3.5 kVA",
+          "note": "about ₦450k",
+          "part": "inverter",
+          "priceNGN": 450000
+        },
+        {
+          "brand": "Deiry",
+          "model": "2 x 3.7 kWh lithium",
+          "note": "about ₦450k each",
+          "part": "battery",
+          "priceNGN": 900000
+        },
+        {
+          "brand": null,
+          "model": "12 x 300W, bought used",
+          "note": "about ₦40k each, used",
+          "part": "panels",
+          "priceNGN": 480000
+        },
+        {
+          "brand": null,
+          "model": null,
+          "note": "about ₦150k",
+          "part": "installation",
+          "priceNGN": 150000
+        }
+      ],
+      "dateBought": "2024-11",
+      "id": "d27245f5-1c35-4c9f-865b-e4741d7508d8",
+      "inverterKva": 3.5,
+      "inverterKw": 2.8,
+      "notes": "Bought about two years ago (Nov 2024); city not recorded. Cheapest per-kWh build on the list because the panels were bought used.",
+      "safetyNote": "Panels were bought used, with no age or condition data. Used modules need flash testing and a check for cracked cells or delamination before reuse.",
+      "protection": "not recorded",
+      "owner": {
+        "handle": null,
+        "name": null,
+        "role": "family system, figures from memory"
+      },
+      "panels": {
+        "brand": null,
+        "count": 12,
+        "totalKwp": 3.6,
+        "wattsEach": 300
+      },
+      "photoAttribution": "Photo submitted by the owner; no public source link.",
+      "sourceKind": "self-reported",
+      "sourceLink": null,
+      "totalPaidNGN": 1980000,
+      "verification": "Self-reported by the owner; not independently verified by us.",
+      "photoPaths": [
+        "/builds/d27245f5-1c35-4c9f-865b-e4741d7508d8/photo-1.jpg"
+      ]
+    },
+    {
+      "bankVoltage": "48V",
+      "bankVoltageNote": "Easy to expand later.",
+      "batteryKwh": 51,
+      "batteryType": "lithium",
+      "city": null,
+      "components": [
+        {
+          "brand": "Deye",
+          "model": "2 x 6 kW off-grid",
+          "note": "₦530k each",
+          "part": "inverter",
+          "priceNGN": 1060000
+        },
+        {
+          "brand": "Deiry",
+          "model": "3 x 17 kWh lithium",
+          "note": "₦2.3M each",
+          "part": "battery",
+          "priceNGN": 6900000
+        },
+        {
+          "brand": "Jinko",
+          "model": "20 x 615W",
+          "note": "₦140k each",
+          "part": "panels",
+          "priceNGN": 2800000
+        },
+        {
+          "brand": null,
+          "model": null,
+          "note": null,
+          "part": "installation",
+          "priceNGN": 1300000
+        }
+      ],
+      "dateBought": "2026-09",
+      "id": "dcf5f29f-9d46-493b-bc0c-f952316ab9d4",
+      "inverterKva": 12,
+      "inverterKw": 9.6,
+      "notes": "Largest build on the list.",
+      "safetyNote": "String fusing, DC isolators per string and a combiner are non-negotiable at this scale, and none are recorded.",
+      "protection": "not recorded",
+      "owner": {
+        "handle": null,
+        "name": null,
+        "role": "owner's own build, installed for his brother"
+      },
+      "panels": {
+        "brand": "Jinko",
+        "count": 20,
+        "totalKwp": 12.3,
+        "wattsEach": 615
+      },
+      "photoAttribution": "Photo submitted by the owner; no public source link.",
+      "sourceKind": "self-reported",
+      "sourceLink": null,
+      "totalPaidNGN": 12060000,
+      "verification": "Self-reported by the owner; not independently verified by us. Prices assumed the same as the owner's own build and not separately confirmed.",
+      "photoPaths": [
+        "/builds/dcf5f29f-9d46-493b-bc0c-f952316ab9d4/photo-1.jpg",
+        "/builds/dcf5f29f-9d46-493b-bc0c-f952316ab9d4/photo-2.jpg"
+      ]
+    },
+    {
+      "bankVoltage": "48V",
+      "bankVoltageNote": "Easy to expand later.",
+      "batteryKwh": 51,
+      "batteryType": "lithium",
+      "city": null,
+      "components": [
+        {
+          "brand": "Deye",
+          "model": "2 x 6 kW off-grid",
+          "note": "same as sibling build",
+          "part": "inverter",
+          "priceNGN": 1060000
+        },
+        {
+          "brand": "Deiry",
+          "model": "3 x 17 kWh lithium",
+          "note": "same as sibling build",
+          "part": "battery",
+          "priceNGN": 6900000
+        },
+        {
+          "brand": "Jinko",
+          "model": "20 x 615W",
+          "note": "same as sibling build",
+          "part": "panels",
+          "priceNGN": 2800000
+        },
+        {
+          "brand": null,
+          "model": null,
+          "note": null,
+          "part": "installation",
+          "priceNGN": 1300000
+        }
+      ],
+      "dateBought": "2026-08",
+      "id": "17be75ce-943a-41f9-a0ee-0ad116d6fce0",
+      "inverterKva": 12,
+      "inverterKw": 9.6,
+      "notes": "Ground-mounted carport array; carport structure about ₦900k NOT counted in the total. Same spec and prices as the Sep 2026 sibling build.",
+      "safetyNote": "String fusing, DC isolators per string and a combiner are non-negotiable at this scale, and none are recorded.",
+      "protection": "not recorded",
+      "owner": {
+        "handle": null,
+        "name": null,
+        "role": "owner's own build"
+      },
+      "panels": {
+        "brand": "Jinko",
+        "count": 20,
+        "totalKwp": 12.3,
+        "wattsEach": 615
+      },
+      "photoAttribution": "Photo submitted by the owner; no public source link.",
+      "sourceKind": "self-reported",
+      "sourceLink": null,
+      "totalPaidNGN": 12060000,
+      "verification": "Self-reported by the owner; not independently verified by us. Prices from memory.",
+      "photoPaths": [
+        "/builds/17be75ce-943a-41f9-a0ee-0ad116d6fce0/photo-1.jpg"
+      ]
+    },
+    {
+      "bankVoltage": "24V",
+      "bankVoltageNote": "Limited room to grow.",
+      "batteryKwh": 3.7,
+      "batteryType": "lithium",
+      "city": null,
+      "components": [
+        {
+          "brand": "SAKO",
+          "model": "2 kVA",
+          "note": "about ₦250k",
+          "part": "inverter",
+          "priceNGN": 250000
+        },
+        {
+          "brand": "Deiry",
+          "model": "3.7 kWh lithium",
+          "note": "about ₦450k",
+          "part": "battery",
+          "priceNGN": 450000
+        },
+        {
+          "brand": null,
+          "model": null,
+          "note": "about ₦150k",
+          "part": "installation",
+          "priceNGN": 150000
+        }
+      ],
+      "dateBought": null,
+      "id": "3b2fd3ba-b229-4d50-b689-582c4eb83f70",
+      "inverterKva": 2,
+      "inverterKw": 1.6,
+      "notes": "No solar panels: the battery is charged from the grid, so this is a backup system, not a solar system. Cheapest build on the list.",
+      "safetyNote": null,
+      "protection": "not recorded",
+      "owner": {
+        "handle": null,
+        "name": null,
+        "role": "family system, figures from memory"
+      },
+      "panels": {
+        "brand": null,
+        "count": 0,
+        "totalKwp": 0,
+        "wattsEach": null
+      },
+      "photoAttribution": "Photo submitted by the owner; no public source link.",
+      "sourceKind": "self-reported",
+      "sourceLink": null,
+      "totalPaidNGN": 850000,
+      "verification": "Self-reported by the owner; not independently verified by us.",
+      "photoPaths": [
+        "/builds/3b2fd3ba-b229-4d50-b689-582c4eb83f70/photo-1.jpg"
+      ]
+    },
+    {
+      "bankVoltage": "48V",
+      "bankVoltageNote": "Easy to expand later.",
+      "batteryKwh": 2.5,
+      "batteryType": "lithium",
+      "city": "Lagos",
+      "components": [
+        {
+          "brand": "Itel",
+          "model": "Itel hybrid 4 kVA",
+          "note": "not split; total covers accessories, logistics and installation",
+          "part": "inverter",
+          "priceNGN": null
+        },
+        {
+          "brand": "Itel",
+          "model": "2.5 kWh lithium",
+          "note": "not split; client plans to add a second 2.5 kWh battery",
+          "part": "battery",
+          "priceNGN": null
+        },
+        {
+          "brand": null,
+          "model": "4 x 600W",
+          "note": "not split",
+          "part": "panels",
+          "priceNGN": null
+        }
+      ],
+      "dateBought": "2026-11",
+      "id": "4ac94280-f822-4eab-957e-0f97ab21e730",
+      "inverterKva": 4,
+      "inverterKw": 3.2,
+      "notes": "The total covers accessories, logistics and installation, and the installer reported it.",
+      "safetyNote": null,
+      "protection": "not recorded",
+      "owner": {
+        "handle": "@omoayoo09",
+        "name": "Omoayo Solartech",
+        "role": "installer, reporting for a client; post also promotes their business"
+      },
+      "panels": {
+        "brand": null,
+        "count": 4,
+        "totalKwp": 2.4,
+        "wattsEach": 600
+      },
+      "photoAttribution": "Photo submitted by the owner, via an X post by @omoayoo09.",
+      "sourceKind": "X post by installer",
+      "sourceLink": "https://x.com/omoayoo09/status/2119177447308726403",
+      "totalPaidNGN": 1850000,
+      "verification": "Self-reported by the owner; not independently verified by us. Month taken from the post date (7 Nov 2026). Brands read from the Itel logos in the photo.",
+      "photoPaths": [
+        "/builds/4ac94280-f822-4eab-957e-0f97ab21e730/photo-1.jpg"
+      ]
+    },
+    {
+      "bankVoltage": "48V",
+      "bankVoltageNote": "Easy to expand later.",
+      "batteryKwh": 16,
+      "batteryType": "lithium",
+      "city": null,
+      "components": [
+        {
+          "brand": null,
+          "model": "6 kVA",
+          "note": "not split; brand not recorded",
+          "part": "inverter",
+          "priceNGN": null
+        },
+        {
+          "brand": null,
+          "model": "16 kWh lithium",
+          "note": "not split; brand not recorded",
+          "part": "battery",
+          "priceNGN": null
+        },
+        {
+          "brand": "Jinko",
+          "model": "12 x 590W",
+          "note": "not split",
+          "part": "panels",
+          "priceNGN": null
+        }
+      ],
+      "dateBought": "2026-04",
+      "id": "93c84741-1661-45bc-8b32-23c941f27f1e",
+      "inverterKva": 6,
+      "inverterKw": 4.8,
+      "notes": "Inverter and battery brands not recorded. Approximate total.",
+      "safetyNote": null,
+      "protection": "not recorded",
+      "owner": {
+        "handle": "@marufajimati",
+        "name": null,
+        "role": "reporter"
+      },
+      "panels": {
+        "brand": "Jinko",
+        "count": 12,
+        "totalKwp": 7.08,
+        "wattsEach": 590
+      },
+      "photoAttribution": "Photo submitted by the owner, via a YouTube video by @marufajimati.",
+      "sourceKind": "YouTube video (price stated at 8:51)",
+      "sourceLink": "https://www.youtube.com/watch?v=xg3rxbf4j5Y",
+      "totalPaidNGN": 4900000,
+      "verification": "Self-reported by the owner; not independently verified by us. 'It was 4.9 million approximately' (YouTube video at 8:51).",
+      "photoPaths": [
+        "/builds/93c84741-1661-45bc-8b32-23c941f27f1e/photo-1.jpg"
+      ]
+    },
+    {
+      "bankVoltage": "24V",
+      "bankVoltageNote": "Limited room to grow.",
+      "batteryKwh": 3.6,
+      "batteryType": "lithium",
+      "city": null,
+      "components": [
+        {
+          "brand": "Sako",
+          "model": "2 kVA",
+          "note": "not split",
+          "part": "inverter",
+          "priceNGN": null
+        },
+        {
+          "brand": "Derry",
+          "model": "3.6 kWh 12V lithium",
+          "note": "not split; 12V battery on a 2 kVA inverter — see safety audit in RESEARCH.md",
+          "part": "battery",
+          "priceNGN": null
+        }
+      ],
+      "dateBought": "2026-01",
+      "id": "f7e00740-8104-43d3-9b69-0f52e5416f3f",
+      "inverterKva": 2,
+      "inverterKw": 1.6,
+      "notes": "Powers 3 TVs, 3 PS4s, 1HP inverter AC via smart-switch load management. Panel count not recorded (no panels listed) — treat as backup-leaning; do not present as a full solar system without confirming panels. 12V battery at 2 kVA is a safety flag (167A max draw) — see RESEARCH.md §5.",
+      "safetyNote": "12 V battery on a 2 kVA inverter draws up to about 167 A at full load. Best practice is 24 V minimum at this size, 48 V preferred.",
+      "protection": "not recorded",
+      "owner": {
+        "handle": "@chairman_dse",
+        "name": null,
+        "role": "reporter"
+      },
+      "panels": {
+        "brand": null,
+        "count": 0,
+        "totalKwp": 0,
+        "wattsEach": null
+      },
+      "photoAttribution": "Photo submitted by the owner, via a TikTok video by @chairman_dse.",
+      "sourceKind": "TikTok video (price stated in comments)",
+      "sourceLink": "https://www.tiktok.com/@chairman_dse/video/7633803570713791752",
+      "totalPaidNGN": 1600000,
+      "verification": "Self-reported by the owner; not independently verified by us. Price ₦1.6M stated in comments.",
+      "photoPaths": [
+        "/builds/f7e00740-8104-43d3-9b69-0f52e5416f3f/photo-1.jpg"
+      ]
+    },
+    {
+      "bankVoltage": "48V",
+      "bankVoltageNote": "Easy to expand later.",
+      "batteryKwh": 16,
+      "batteryType": "lithium",
+      "city": null,
+      "components": [
+        {
+          "brand": null,
+          "model": "12 kW / 14 kVA hybrid",
+          "note": "brand not recorded — equipment logo in the photo only partly legible",
+          "part": "inverter",
+          "priceNGN": null
+        },
+        {
+          "brand": null,
+          "model": "16 kWh lithium",
+          "note": "brand not recorded",
+          "part": "battery",
+          "priceNGN": null
+        },
+        {
+          "brand": null,
+          "model": "8 x 635W",
+          "note": "not split",
+          "part": "panels",
+          "priceNGN": null
+        }
+      ],
+      "dateBought": null,
+      "id": "1b254d34-53d8-4cc4-85a0-3ba31cc9c6ce",
+      "inverterKva": 14,
+      "inverterKw": 11.2,
+      "notes": "Total covers accessories and installation. Largest inverter on the list (14 kVA) with a comparatively small 16 kWh battery and only 5.08 kWp of panels — panel-light for the inverter size; worth a note in the UI, not a verdict.",
+      "safetyNote": "Panel-light for the inverter: 5.08 kWp of panels on a 14 kVA inverter.",
+      "protection": "not recorded",
+      "owner": {
+        "handle": "@Tunne_Gee",
+        "name": null,
+        "role": "installer, reporting for a client (not the buyer)"
+      },
+      "panels": {
+        "brand": null,
+        "count": 8,
+        "totalKwp": 5.08,
+        "wattsEach": 635
+      },
+      "photoAttribution": "Photo submitted by the owner, via an X post by @Tunne_Gee.",
+      "sourceKind": "X post by installer (reply to a thread by @Dr_Afo)",
+      "sourceLink": "https://x.com/Tunne_Gee/status/2118956242869657711?s=12",
+      "totalPaidNGN": 3970000,
+      "verification": "Self-reported by the owner; not independently verified by us. Purchase date and city not stated (posted 7 Nov 2026).",
+      "photoPaths": [
+        "/builds/1b254d34-53d8-4cc4-85a0-3ba31cc9c6ce/photo-1.jpg"
+      ]
+    },
+    {
+      "bankVoltage": "48V",
+      "bankVoltageNote": "Easy to expand later.",
+      "batteryKwh": 5.2,
+      "batteryType": "lithium",
+      "city": null,
+      "components": [
+        {
+          "brand": "SRNE",
+          "model": "3 kVA",
+          "note": "not split",
+          "part": "inverter",
+          "priceNGN": null
+        },
+        {
+          "brand": "Luxwatt",
+          "model": "5.2 kWh lithium",
+          "note": "not split",
+          "part": "battery",
+          "priceNGN": null
+        },
+        {
+          "brand": "Felicity Solar",
+          "model": "charge controller (visible in photo)",
+          "note": "separate MPPT controller alongside the inverter",
+          "part": "charge-controller",
+          "priceNGN": null
+        }
+      ],
+      "dateBought": null,
+      "id": "ff07820d-f60c-44c1-89f0-90237648b035",
+      "inverterKva": 3,
+      "inverterKw": 2.4,
+      "notes": "Off grid since install, no downtime through the rainy season. The separate Felicity charge controller is a useful detail: not every build is a single hybrid box.",
+      "safetyNote": null,
+      "protection": "not recorded",
+      "owner": {
+        "handle": "@Placidus_O",
+        "name": null,
+        "role": "buyer"
+      },
+      "panels": {
+        "brand": null,
+        "count": 6,
+        "totalKwp": 3.3,
+        "wattsEach": 550
+      },
+      "photoAttribution": "Photo submitted by the owner, via an X post by @Placidus_O.",
+      "sourceKind": "X post by buyer (reply to a thread by @Dr_Afo)",
+      "sourceLink": "https://x.com/Placidus_O/status/2118908196135825739?s=12",
+      "totalPaidNGN": 2200000,
+      "verification": "Self-reported by the owner; not independently verified by us. Buyer says total was around ₦2.2M (approximate). Purchase date and city not stated (posted 7 Nov 2026).",
+      "photoPaths": [
+        "/builds/ff07820d-f60c-44c1-89f0-90237648b035/photo-1.jpg"
+      ]
+    },
+    {
+      "bankVoltage": "48V",
+      "bankVoltageNote": "Easy to expand later.",
+      "batteryKwh": 8,
+      "batteryType": "lithium",
+      "city": null,
+      "components": [
+        {
+          "brand": "Haisic",
+          "model": "24V hybrid 4.2 kVA",
+          "note": "not split",
+          "part": "inverter",
+          "priceNGN": null
+        },
+        {
+          "brand": "Haisic",
+          "model": "24V lithium 8 kWh",
+          "note": "not split",
+          "part": "battery",
+          "priceNGN": null
+        },
+        {
+          "brand": null,
+          "model": null,
+          "note": "installation and accessories ₦200k, not split",
+          "part": "installation-accessories",
+          "priceNGN": 200000
+        }
+      ],
+      "dateBought": null,
+      "id": "8a38635a-2d5d-487f-8781-e7fdcc6c45bf",
+      "inverterKva": 4.2,
+      "inverterKw": 3.4,
+      "notes": "DATA INCONSISTENCY (flag, do not silently correct): the build text says 'Haisic 24V hybrid · Haisic 24V lithium' and '24V system', but the listing's own 'Likely bank voltage' field says 48V. Import the build with both values shown and the conflict flagged. 24V at 4.2 kVA is a safety flag (175A max draw) — see RESEARCH.md §5. Buyer sized it from his own load list over months of research.",
+      "safetyNote": "24 V at 4.2 kVA draws up to about 175 A at full load. Best practice at 3 kW and above is 48 V. The listing also disagrees with itself on the bank voltage (24 V in the text, 48 V in the voltage field).",
+      "protection": "not recorded",
+      "owner": {
+        "handle": "@TipsByAnonymous",
+        "name": null,
+        "role": "buyer"
+      },
+      "panels": {
+        "brand": null,
+        "count": 4,
+        "note": "bifacial",
+        "totalKwp": 2.48,
+        "wattsEach": 620
+      },
+      "photoAttribution": "Photo submitted by the owner, via an X post by @TipsByAnonymous.",
+      "sourceKind": "X post by buyer (reply to a thread by @Dr_Afo)",
+      "sourceLink": "https://x.com/TipsByAnonymous/status/2118990014348497082?s=12",
+      "totalPaidNGN": 1950000,
+      "verification": "Self-reported by the owner; not independently verified by us. Purchase date and city not stated (posted 7 Nov 2026).",
+      "photoPaths": [
+        "/builds/8a38635a-2d5d-487f-8781-e7fdcc6c45bf/photo-1.jpg"
+      ]
+    },
+    {
+      "bankVoltage": "48V",
+      "bankVoltageNote": "Easy to expand later.",
+      "batteryKwh": 4.2,
+      "batteryType": "lithium",
+      "city": "Ekiti",
+      "components": [
+        {
+          "brand": "SAKO",
+          "model": "4.2 kVA",
+          "note": "not split",
+          "part": "inverter",
+          "priceNGN": null
+        },
+        {
+          "brand": "Hyper Power",
+          "model": "25.6V 165Ah LiFePO4 (4.2 kWh)",
+          "note": "not split",
+          "part": "battery",
+          "priceNGN": null
+        },
+        {
+          "brand": null,
+          "model": null,
+          "note": "wires and accessories ₦140k, not itemised",
+          "part": "wiring-accessories",
+          "priceNGN": 140000
+        }
+      ],
+      "dateBought": "2026-06",
+      "id": "33338256-431a-40be-a602-e9626639c42a",
+      "inverterKva": 4.2,
+      "inverterKw": 3.4,
+      "notes": "Off-grid since June 2026, no grid use. Self-sourced via Jiji and supplier contacts; installers had quoted ₦3–5M — the overcharge gap is the scam-watch story. 25.6V battery on a 4.2 kVA inverter is a safety flag (164A max draw) — see RESEARCH.md §5.",
+      "safetyNote": "25.6 V battery on a 4.2 kVA inverter draws up to about 164 A at full load. Best practice at 3 kW and above is 48 V.",
+      "protection": "not recorded",
+      "owner": {
+        "handle": "@Dr_Afo",
+        "name": null,
+        "role": "buyer (the thread author whose 7 Nov 2026 thread sourced several builds)"
+      },
+      "panels": {
+        "brand": null,
+        "count": 4,
+        "totalKwp": 2.6,
+        "wattsEach": 650
+      },
+      "photoAttribution": "Photo submitted by the owner, via an X post by @Dr_Afo.",
+      "sourceKind": "X post by buyer",
+      "sourceLink": "https://x.com/Dr_Afo/status/2118789259507245157?a=ibNKBC2t1EC4R2D9qBo&s=12",
+      "totalPaidNGN": 1790000,
+      "verification": "Self-reported by the owner; not independently verified by us.",
+      "photoPaths": [
+        "/builds/33338256-431a-40be-a602-e9626639c42a/photo-1.jpg"
+      ]
+    },
+    {
+      "bankVoltage": "48V",
+      "bankVoltageNote": "Easy to expand later.",
+      "batteryKwh": 5.1,
+      "batteryType": "lithium",
+      "city": null,
+      "components": [
+        {
+          "brand": "Sako",
+          "model": "6.2 kVA",
+          "note": null,
+          "part": "inverter",
+          "priceNGN": 450000
+        },
+        {
+          "brand": "Africell",
+          "model": "5.1 kWh",
+          "note": null,
+          "part": "battery",
+          "priceNGN": 950000
+        },
+        {
+          "brand": null,
+          "model": "5 x 650W panels + misc",
+          "note": null,
+          "part": "panels-misc",
+          "priceNGN": 887000
+        }
+      ],
+      "dateBought": "2026-08",
+      "id": "afd3a9da-7538-4980-a795-6fd5f98bba64",
+      "inverterKva": 6.2,
+      "inverterKw": 5,
+      "notes": "Runs all home appliances including a borehole pump; NEPA kept as backup. Strongest verification on the list (receipt amount). Sako 6.2 kVA at ₦450k and Africell 5.1 kWh at ₦950k are the two cleanest single-part prices in the whole set — both feed the brand-picker price table.",
+      "safetyNote": null,
+      "protection": "not recorded",
+      "owner": {
+        "handle": "@0xmtech",
+        "name": null,
+        "role": "reporter"
+      },
+      "panels": {
+        "brand": null,
+        "count": 5,
+        "totalKwp": 3.25,
+        "wattsEach": 650
+      },
+      "photoAttribution": "Photo submitted by the owner, via an X post by @0xmtech.",
+      "sourceKind": "X post (reported by Legit.ng)",
+      "sourceLink": "https://x.com/0xmtech/status/2092711552390422914",
+      "totalPaidNGN": 2286500,
+      "verification": "Self-reported by the owner; not independently verified by us. Receipt shows ₦2,286,500 transfer to Access Bank via PalmPay — the only build on the list with a receipt figure.",
+      "photoPaths": [
+        "/builds/afd3a9da-7538-4980-a795-6fd5f98bba64/photo-1.jpg"
+      ]
+    },
+    {
+      "bankVoltage": "48V",
+      "bankVoltageNote": "Easy to expand later.",
+      "batteryKwh": 10,
+      "batteryType": "lithium",
+      "city": null,
+      "components": [
+        {
+          "brand": null,
+          "model": "6.2 kVA hybrid",
+          "note": "brand not recorded",
+          "part": "inverter",
+          "priceNGN": null
+        },
+        {
+          "brand": null,
+          "model": "10 kWh lithium",
+          "note": "brand not recorded",
+          "part": "battery",
+          "priceNGN": null
+        },
+        {
+          "brand": null,
+          "model": "8 x 670W",
+          "note": "not split",
+          "part": "panels",
+          "priceNGN": null
+        }
+      ],
+      "dateBought": null,
+      "id": "906b7ad3-bb1e-4ab4-b3d4-81c6688bdc6c",
+      "inverterKva": 6.2,
+      "inverterKw": 5,
+      "notes": "Total includes installation. Buyer bought all equipment himself and hired an installer only to install it; installers had quoted ₦5M and up — the second overcharge-gap story on the list. No photo published for this build.",
+      "safetyNote": null,
+      "protection": "not recorded",
+      "owner": {
+        "handle": "@Kelz_Realist",
+        "name": null,
+        "role": "buyer"
+      },
+      "panels": {
+        "brand": null,
+        "count": 8,
+        "totalKwp": 5.36,
+        "wattsEach": 670
+      },
+      "photoAttribution": "No photo on file for this build.",
+      "sourceKind": "X post by buyer (reply to a thread by @Dr_Afo)",
+      "sourceLink": "https://x.com/Kelz_Realist/status/2119055530333286612?a=aiwTU0thhi068AMEBMY&s=12",
+      "totalPaidNGN": 3190000,
+      "verification": "Self-reported by the owner; not independently verified by us. Purchase date and city not stated (posted 7 Nov 2026).",
+      "photoPaths": []
+    }
+  ],
+  "captured": "2026-12-04",
+  "note": "13 real builds, as reported by their owners. Self-reported figures; not independently verified. Photos hosted locally with each owner's original source cited. Median of the 13 builds: ₦2.2M.",
+  "brandFrequency": {
+    "battery": {
+      "Africell": 1,
+      "Deiry": 4,
+      "Derry": 1,
+      "Haisic": 1,
+      "Hyper Power": 1,
+      "Itel": 1,
+      "Luxwatt": 1,
+      "not recorded": 3
+    },
+    "inverter": {
+      "Deye": 2,
+      "Haisic": 1,
+      "Itel": 1,
+      "SAKO/Sako": 4,
+      "SRNE": 2,
+      "not recorded": 3
+    },
+    "note": "Counted from the 13 builds above (brands as recorded; 'not recorded' excluded).",
+    "panel": {
+      "Jinko": 3,
+      "not recorded": 10
+    }
+  }
+}

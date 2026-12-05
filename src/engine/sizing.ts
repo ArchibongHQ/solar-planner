@@ -13,8 +13,9 @@
  *    diversity: a system only has to carry the largest N at once.
  *  - Surge = peak + the largest single motor start-up extra.
  *  - Night energy = (daily + inverter idle) x night share.
- *  - Battery needed = night energy / usable fraction (80% depth of
- *    discharge for lithium).
+ *  - Battery needed = night energy / usable fraction (the lithium
+ *    depth-of-discharge fraction by default; tubular batteries use
+ *    their own fraction — see usableKwh).
  *  - PV needed = [day energy + night / (1 - battery loss)] /
  *    (worst-month sun hours x system loss).
  *  - Inverter needed = peak / 0.80 load factor.
@@ -38,6 +39,15 @@ export interface ApplianceSelection {
   surgeWatts: number;
   isAC?: boolean;
   isBigAC?: boolean;
+  /**
+   * Air-conditioner compressor kind, from the appliance catalogue.
+   * Drives the duty factor in lineKwh (energy only — peak and surge
+   * still use full running watts). Absent on non-AC items, and on
+   * hand-built selections that predate the field: no factor applies.
+   */
+  acKind?: 'inverter' | 'non-inverter';
+  /** True for DC-only items (DC solar pumps): they need no inverter. */
+  dcOnly?: boolean;
   /** Smallest named-system index the item should run on (0 = Tiny). */
   minTier?: number;
 }
@@ -53,6 +63,9 @@ export interface LoadSummary {
   acCount: number;
   bigAcCount: number;
   minTier: number;
+  /** True when every item in the load is DC-only (a DC-pump-only
+      load): panels + controller only, no inverter, no battery. */
+  dcOnly: boolean;
   items: ApplianceSelection[];
   /**
    * Night energy of the load, kWh (excluding inverter idle), when a
@@ -90,15 +103,136 @@ export const DEFAULT_RULES: SizingRules = {
   daysPerMonth: 30,
 };
 
+// ---------------------------------------------------------------------------
+// Battery classes — one definition of "usable" (E3)
+// ---------------------------------------------------------------------------
+
+export type BatteryClass = 'lithium' | 'tubular';
+
+/**
+ * Depth of discharge per battery class: lithium holds four-fifths of
+ * its nameplate as usable energy, tubular only half. DEFAULT_RULES
+ * .batUse is the lithium default; tubular is the other class, not a
+ * different rule value.
+ */
+export const BATTERY_DOD: Record<BatteryClass, number> = {
+  lithium: 0.8,
+  tubular: 0.5,
+};
+
+/** Usable fraction of nameplate capacity for a battery class. */
+export function batteryDodFraction(batteryClass: BatteryClass): number {
+  return BATTERY_DOD[batteryClass];
+}
+
+/**
+ * Usable energy (kWh) in a battery of a given nameplate capacity and
+ * class — the one shared helper every engine path uses, so sizing,
+ * the optimizer, the simulation and the runtime table can never
+ * disagree about what "usable" means.
+ */
+export function usableKwh(capacityKwh: number, batteryClass: BatteryClass = 'lithium'): number {
+  return capacityKwh * BATTERY_DOD[batteryClass];
+}
+
+// ---------------------------------------------------------------------------
+// Air-conditioner duty factor (E1) — energy only
+// ---------------------------------------------------------------------------
+
+/**
+ * Duty factor over the counted hours: an inverter compressor
+ * throttles once the room is cool, so it draws its running watts
+ * for about 55% of the counted hours; a fixed-speed (non-inverter)
+ * compressor cycles at about four-fifths. The counted `hours` field is
+ * unchanged — the factor is applied here, not by editing hours.
+ * Peak and surge still use full running watts: duty changes how
+ * much energy an AC uses, not what the inverter must carry.
+ */
+export const AC_DUTY_FACTOR: Record<'inverter' | 'non-inverter', number> = {
+  inverter: 0.55,
+  'non-inverter': 0.8,
+};
+
+/** Duty factor for one appliance line: 1 when it is not an AC with a known kind. */
+export function dutyFactorFor(a: ApplianceSelection): number {
+  return a.acKind == null ? 1 : AC_DUTY_FACTOR[a.acKind];
+}
+
+// ---------------------------------------------------------------------------
+// Copy the UI surfaces verbatim (exported so there is one wording)
+// ---------------------------------------------------------------------------
+
+/** Verdict copy for a DC-pump-only load (E4). */
+export const DC_ONLY_MESSAGE =
+  'no inverter needed — DC pump runs straight from panels in the daytime';
+
+/**
+ * Known surge-model limitation (C7, scoping item for the user — the
+ * model is NOT redesigned here). The surge check sizes on the
+ * running peak plus the largest single motor start-up extra, so a
+ * worst-case simultaneous restart of two non-inverter air
+ * conditioners can draw more than the model allows for.
+ */
+export const SURGE_MODEL_LIMIT =
+  'Surge is sized on the running peak plus the largest single motor start-up. ' +
+  'Two non-inverter air conditioners restarting at the same instant can draw ' +
+  'up to about 5,600 W more than this model allows for.';
+
+/** Bank-voltage guidance (C6): what a bank voltage means for growing the system. */
+export interface BankVoltageGuidance {
+  voltageV: number;
+  headline: string;
+  note: string;
+  /** True when the caller flagged the documented 24 V exception. */
+  documentedException: boolean;
+}
+
+/**
+ * Guidance for a bank voltage. 48 V is easy to expand later; 24 V
+ * has limited room to grow. The 48 V-at-3 kW-and-up rule applies to
+ * RECOMMENDED configurations; Medium small is the documented 24 V
+ * exception, and the caller passes `documentedException: true` where
+ * it knows the system is that exception — the system is not
+ * re-specced and not silently exempted. Null voltage (plug-in kits,
+ * whose battery is internal) has no guidance.
+ */
+export function bankVoltageGuidance(
+  voltageV: number | null,
+  opts: { documentedException?: boolean } = {},
+): BankVoltageGuidance | null {
+  if (voltageV == null) return null;
+  if (voltageV >= 48) {
+    return {
+      voltageV,
+      headline: 'Easy to expand later',
+      note: 'A 48 V bank takes more panels and more battery in parallel without the heavy currents a lower-voltage bank needs at the same power.',
+      documentedException: false,
+    };
+  }
+  const exception = opts.documentedException ?? false;
+  return {
+    voltageV,
+    headline: 'Limited room to grow',
+    note:
+      'A 24 V bank runs high currents at this size, so adding much more panel or battery later means heavier cable and a bigger inverter step.' +
+      (exception
+        ? ' Documented exception: no 48 V 3.3 kW hybrid was stocked at Fouani or CDCare in the 4 Dec 2026 check, so this recommended configuration stays 24 V.'
+        : ''),
+    documentedException: exception,
+  };
+}
+
 /** Round up to one decimal place, so a need is never understated. */
 export function roundUp1(x: number): number {
   return Math.ceil(x * 10 - 1e-9) / 10;
 }
 
-/** Daily energy of one appliance line, in kWh. */
+/** Daily energy of one appliance line, in kWh. Air conditioners
+ *  count with their duty factor (energy only — see AC_DUTY_FACTOR);
+ *  fridges and freezers use their fixed kWh/day instead. */
 export function lineKwh(a: ApplianceSelection): number {
   if (a.kwhPerDay != null) return a.kwhPerDay * a.qty;
-  return (a.watts * a.qty * (a.hoursPerDay ?? 0)) / 1000;
+  return (a.watts * a.qty * (a.hoursPerDay ?? 0) * dutyFactorFor(a)) / 1000;
 }
 
 export function calcLoad(items: ApplianceSelection[]): LoadSummary {
@@ -132,6 +266,7 @@ export function calcLoad(items: ApplianceSelection[]): LoadSummary {
     acCount: acWatts.length,
     bigAcCount,
     minTier,
+    dcOnly: on.length > 0 && on.every((a) => a.dcOnly === true),
     items: on,
   };
 }
@@ -180,13 +315,20 @@ export function sizeNeed(
   /** Total night energy (load + idle) when a schedule or WHEN choices
       change it from `total × nightShare`. */
   nightKwhOverride?: number,
+  /**
+   * Battery class for the battery need: lithium uses rules.batUse
+   * (0.8 by default); tubular uses its own 0.5 fraction, so the same
+   * night energy needs more nameplate kWh.
+   */
+  batteryClass: BatteryClass = 'lithium',
 ): EnergyNeed {
   const total = dailyKwh + idleKwh;
   const night = nightKwhOverride ?? total * nightShare;
+  const usableFraction = batteryClass === 'tubular' ? BATTERY_DOD.tubular : rules.batUse;
   return {
     totalKwh: total,
     nightKwh: night,
-    batteryKwh: night / rules.batUse,
+    batteryKwh: night / usableFraction,
     pvKwp: (total - night + night / (1 - rules.batLoss)) / (sunHours * rules.pvLoss),
     nightShare,
   };
@@ -236,6 +378,7 @@ export function needForSystem(
   sunHours: number,
   nightShare: number,
   rules: SizingRules = DEFAULT_RULES,
+  batteryClass: BatteryClass = 'lithium',
 ): EnergyNeed {
   const idleKwh = idleKwhPerDay(system.idleW);
   // A schedule or per-item WHEN choices change the load's night
@@ -243,14 +386,18 @@ export function needForSystem(
   // night share (it runs 24 h).
   const nightOverride =
     load.nightKwh == null ? undefined : load.nightKwh + idleKwh * nightShare;
-  return sizeNeed(
+  const need = sizeNeed(
     load.dailyKwh,
     idleKwh,
     nightShare,
     sunHours,
     rules,
     nightOverride,
+    batteryClass,
   );
+  // A DC-only load stores nothing overnight: it runs straight from
+  // panels in the daytime, so its battery need is zero.
+  return load.dcOnly ? { ...need, batteryKwh: 0 } : need;
 }
 
 export function systemFits(
@@ -259,12 +406,25 @@ export function systemFits(
   sunHours: number,
   nightShare: number,
   rules: SizingRules = DEFAULT_RULES,
+  batteryClass: BatteryClass = 'lithium',
 ): FitCheck {
   const failures: string[] = [];
   if (system.kind === 'scope') {
     return { fits: false, failures: ['Outside the scope of this guide — needs a custom design.'] };
   }
-  const need = needForSystem(load, system, sunHours, nightShare, rules);
+  const need = needForSystem(load, system, sunHours, nightShare, rules, batteryClass);
+  if (load.dcOnly) {
+    // No inverter carries a DC-only load and no battery stores for
+    // it — only the panels matter. The optimizer builds the
+    // panels + controller system for it; the named-system check is
+    // the panel check alone.
+    if (need.pvKwp > system.pvKwp + 1e-9) {
+      failures.push(
+        `You need ${roundUp1(need.pvKwp)} kWp of panels. ${system.name} has ${system.pvKwp} kWp.`,
+      );
+    }
+    return { fits: failures.length === 0, failures };
+  }
   const peak = peakForSystem(load, system.acAtOnce);
   if (peak > system.continuousW + 1e-9) {
     failures.push(
@@ -304,10 +464,11 @@ export function smallestFitting(
   sunHours: number,
   nightShare: number,
   rules: SizingRules = DEFAULT_RULES,
+  batteryClass: BatteryClass = 'lithium',
 ): number {
   for (let i = load.minTier; i < systems.length; i++) {
     if (systems[i].kind === 'scope') break;
-    if (systemFits(load, systems[i], sunHours, nightShare, rules).fits) return i;
+    if (systemFits(load, systems[i], sunHours, nightShare, rules, batteryClass).fits) return i;
   }
   return -1;
 }
@@ -320,6 +481,7 @@ export function whyNotSmaller(
   nightShare: number,
   systems: SystemSpec[],
   rules: SizingRules = DEFAULT_RULES,
+  batteryClass: BatteryClass = 'lithium',
 ): string {
   const smallerIndex = systems.findIndex((s) => s.id === smaller.id);
   // Prefer the item that forces the tier up — its own reason is clearest.
@@ -329,7 +491,7 @@ export function whyNotSmaller(
     const label = forcing.name ?? forcing.id.replace(/-/g, ' ');
     return `${label} needs ${tierName} or bigger.`;
   }
-  const check = systemFits(load, smaller, sunHours, nightShare, rules);
+  const check = systemFits(load, smaller, sunHours, nightShare, rules, batteryClass);
   return check.failures[0] ?? '';
 }
 

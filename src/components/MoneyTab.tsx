@@ -1,5 +1,6 @@
-import type { MoneyProjection } from '../engine/optimizer';
-import { lineKwh, type LoadSummary } from '../engine/sizing';
+import { useState } from 'react';
+import type { CustomBuild, MoneyProjection } from '../engine/optimizer';
+import { lineKwh, DC_ONLY_MESSAGE, type LoadSummary } from '../engine/sizing';
 import { fmt, naira, up1 } from '../lib/format';
 import { helpFor } from '../lib/help';
 import HelpButton from './HelpButton';
@@ -11,12 +12,45 @@ interface Props {
   nightShare: number;
   installedTotal: number | null;
   systemName: string | null;
+  /** Median of the real builds (builds.json), computed from the
+      loaded data (F6) — the benchmark this system's cost is
+      compared with. Null until loaded; the benchmark hides then. */
+  medianBuildNGN?: number | null;
+  /** The right-sized DC build, when the load is DC-only. */
+  dcBuild?: CustomBuild | null;
+  isDcOnly?: boolean;
 }
 
 export default function MoneyTab(props: Props) {
   const { load, price, money, nightShare, installedTotal, systemName } = props;
+  const { medianBuildNGN = null, dcBuild = null, isDcOnly = false } = props;
 
-  if (load.items.length === 0 || !money || installedTotal == null) {
+  // Generator-cost model: visible, editable assumptions — litres a
+  // day, naira a litre, maintenance a year. The defaults are
+  // starting assumptions, not prices on file: change them to match
+  // the generator. No escalation is assumed; the arithmetic is
+  // shown so it can be checked.
+  const [litresPerDay, setLitresPerDay] = useState(4);
+  const [pricePerLitre, setPricePerLitre] = useState(1000);
+  const [maintenancePerYear, setMaintenancePerYear] = useState(60000);
+
+  if (load.items.length === 0) {
+    return (
+      <p className="text-sm text-stone-600 dark:text-stone-400">
+        Tick an appliance first — the money story appears once there is a load
+        and a system to price.
+      </p>
+    );
+  }
+  if (!isDcOnly && (!money || installedTotal == null)) {
+    return (
+      <p className="text-sm text-stone-600 dark:text-stone-400">
+        Tick an appliance first — the money story appears once there is a load
+        and a system to price.
+      </p>
+    );
+  }
+  if (isDcOnly && !dcBuild) {
     return (
       <p className="text-sm text-stone-600 dark:text-stone-400">
         Tick an appliance first — the money story appears once there is a load
@@ -38,6 +72,35 @@ export default function MoneyTab(props: Props) {
 
   return (
     <div className="space-y-8">
+      {isDcOnly && dcBuild && (
+        <section>
+          <h2 className="text-lg font-semibold">A DC-only build — no inverter</h2>
+          <p className="text-sm text-stone-600 dark:text-stone-400">
+            {DC_ONLY_MESSAGE}. The build is panels plus a controller plus installation — there
+            is no inverter line here, because there is no inverter in the build.
+          </p>
+          <ul className="mt-2 space-y-1 text-sm">
+            {dcBuild.parts.map((p) => (
+              <li key={p.priceId} className="flex justify-between gap-2">
+                <span>
+                  {p.qty} × {p.name}
+                </span>
+                <span className="font-mono whitespace-nowrap">{naira(p.cost)}</span>
+              </li>
+            ))}
+            <li className="flex justify-between gap-2">
+              <span>Installation</span>
+              <span className="font-mono whitespace-nowrap">{naira(dcBuild.installCost)}</span>
+            </li>
+            <li className="flex justify-between gap-2 font-semibold">
+              <span>Total</span>
+              <span className="font-mono whitespace-nowrap">{naira(dcBuild.totalCost)}</span>
+            </li>
+          </ul>
+        </section>
+      )}
+
+      {money && installedTotal != null && (
       <section>
         <h2 className="text-lg font-semibold">What it saves</h2>
         <p className="text-sm text-stone-600 dark:text-stone-400">
@@ -74,7 +137,19 @@ export default function MoneyTab(props: Props) {
           {naira(money.batteryReplacementCost)}) and panels losing 0.5% of output
           a year.
         </p>
+        {medianBuildNGN != null && (
+          <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">
+            The typical real build costs <strong>{naira(medianBuildNGN)}</strong> (the median
+            of 13 real builds) — this system is{' '}
+            <strong>
+              {Math.abs(((installedTotal - medianBuildNGN) / medianBuildNGN) * 100).toFixed(0)}%{' '}
+              {installedTotal >= medianBuildNGN ? 'above' : 'below'}
+            </strong>{' '}
+            it.
+          </p>
+        )}
       </section>
+      )}
 
       {shifts.length > 0 && (
         <section>
@@ -107,6 +182,7 @@ export default function MoneyTab(props: Props) {
         </section>
       )}
 
+      {money && (
       <section>
         <h2 className="text-lg font-semibold">Year by year</h2>
         <div className="mt-2 overflow-x-auto">
@@ -146,6 +222,78 @@ export default function MoneyTab(props: Props) {
           price. {fmt(load.dailyKwh * 30, 1)} kWh a month at ₦{price.toFixed(2)} per
           kWh. These are estimates — check your own bill and get a written
           installer quote before you budget.
+        </p>
+      </section>
+      )}
+
+      <section>
+        <h2 className="text-lg font-semibold">What a generator costs instead</h2>
+        <p className="text-sm text-stone-600 dark:text-stone-400">
+          The honest version of a headline generator figure: the assumptions are visible and
+          editable, and the arithmetic is shown. The defaults below are starting assumptions —
+          change them to match your generator, not prices on file.
+        </p>
+        <div className="mt-3 grid gap-3 sm:grid-cols-3">
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Petrol (litres a day)
+            <input
+              type="number"
+              min={0}
+              step={0.5}
+              value={litresPerDay}
+              onChange={(e) => {
+                const v = parseFloat(e.target.value);
+                if (!Number.isNaN(v) && v >= 0) setLitresPerDay(v);
+              }}
+              aria-label="Petrol litres a day"
+              className="rounded-md border border-stone-300 bg-white px-2 py-1.5 dark:border-stone-700 dark:bg-stone-900"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Petrol price (₦ a litre)
+            <input
+              type="number"
+              min={0}
+              step={10}
+              value={pricePerLitre}
+              onChange={(e) => {
+                const v = parseFloat(e.target.value);
+                if (!Number.isNaN(v) && v >= 0) setPricePerLitre(v);
+              }}
+              aria-label="Petrol price in naira a litre"
+              className="rounded-md border border-stone-300 bg-white px-2 py-1.5 dark:border-stone-700 dark:bg-stone-900"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Maintenance (₦ a year)
+            <input
+              type="number"
+              min={0}
+              step={5000}
+              value={maintenancePerYear}
+              onChange={(e) => {
+                const v = parseFloat(e.target.value);
+                if (!Number.isNaN(v) && v >= 0) setMaintenancePerYear(v);
+              }}
+              aria-label="Maintenance in naira a year"
+              className="rounded-md border border-stone-300 bg-white px-2 py-1.5 dark:border-stone-700 dark:bg-stone-900"
+            />
+          </label>
+        </div>
+        <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">
+          {litresPerDay} litres a day × ₦{pricePerLitre.toLocaleString()} a litre ={' '}
+          {naira(litresPerDay * pricePerLitre)} a day on fuel, plus {naira(maintenancePerYear)} a
+          year on maintenance — <strong>{naira(litresPerDay * pricePerLitre * 365 + maintenancePerYear)} a year</strong>{' '}
+          ({naira((litresPerDay * pricePerLitre * 365 + maintenancePerYear) / 12)} a month),{' '}
+          <strong>{naira((litresPerDay * pricePerLitre * 365 + maintenancePerYear) * 10)}</strong>{' '}
+          over 10 years, with no price rises assumed. A generator also needs replacing eventually;
+          that cost is not in this figure.
+          {money && (
+            <>
+              {' '}Over the same 10 years, solar costs about {naira(money.tenYearSolarCost)} — a
+              saving of about {naira((litresPerDay * pricePerLitre * 365 + maintenancePerYear) * 10 - money.tenYearSolarCost)} against the generator.
+            </>
+          )}
         </p>
       </section>
     </div>

@@ -9,7 +9,7 @@
  * switches off before the next starts, and the day hands over between
  * dayparts (AC in peak sun, then the standing fan for evening/night).
  *
- * Correction (Peter, 4 Dec 2026): there is NO “eco at night for the
+ * Correction (the user, 4 Dec 2026): there is NO “eco at night for the
  * AC” — the AC runs daytime / peak sun only, then switches OFF; the
  * standing fan covers evening and night. The AC therefore offers only
  * solar-hours and daytime as WHEN options, and the guide’s eco-night
@@ -102,7 +102,7 @@ export const DEFAULT_WHEN: Record<string, WhenChoice> = {
   micro: 'solar',
   kettle: 'solar',
   airfryer: 'solar',
-  wash: 'solar',
+  'wash-top': 'solar',
   iron: 'day',
   heater: 'day',
   pump: 'day',
@@ -130,7 +130,7 @@ export const WHEN_REASON: Record<string, string> = {
   micro: 'Solar hours only, never at night — a microwave draws 1,200 W and the battery is for the night.',
   kettle: 'Solar hours only, never at night — a kettle is the heaviest short load in the house.',
   airfryer: 'Solar hours only, never at night — an air fryer draws 1,400 W.',
-  wash: '11am–2pm only, when the sun is strongest — never stack it with the AC.',
+  'wash-top': '11am–2pm only, when the sun is strongest — never stack it with the AC.',
   iron: 'Short daytime bursts — iron, then switch it off.',
   heater: 'Short daytime bursts — a water heater is a heavy load, never at night.',
   pump: 'Short daytime bursts — pump, then switch it off.',
@@ -167,7 +167,7 @@ export const WHEN_REASON: Record<string, string> = {
 
 /**
  * The WHEN options an item may choose. Air conditioners offer only
- * solar hours and daytime (Peter, 4 Dec 2026: no night eco for the
+ * solar hours and daytime (the user, 4 Dec 2026: no night eco for the
  * AC) — inverter and fixed-speed alike. Everything else offers all four.
  */
 const AC_IDS = ['ac1', 'ac15', 'ac2', 'ac1nv', 'ac15nv', 'ac2nv'];
@@ -186,7 +186,7 @@ export function whenOptionsFor(applianceId: string): WhenChoice[] {
  * window, so a state the UI itself can build (preset, then a WHEN
  * override in the picker) always survives a share link.
  *
- * - Air conditioners: solar hours only (Peter, 4 Dec 2026: no night
+ * - Air conditioners: solar hours only (the user, 4 Dec 2026: no night
  *   eco for the AC — daytime / peak sun only, then it switches OFF).
  * - A solar-only item never takes a night step; a daytime item may
  *   run into the evening shoulder; an anytime item may take any
@@ -222,7 +222,7 @@ export const RUN_ALONE: Record<string, string> = {
   micro: 'Run alone — never stack with the AC (microwave + AC = 2,200 W at the absolute limit, zero headroom).',
   kettle: 'Run alone — never stack with the AC (kettle + AC exceeds the 2,200 W ceiling).',
   airfryer: 'Run alone — never stack with the AC (air fryer + AC exceeds the 2,200 W ceiling).',
-  wash: 'Run alone — never stack with the AC (washing machine + AC exceeds the 2,200 W ceiling).',
+  'wash-top': 'Run alone — never stack with the AC (washing machine + AC exceeds the 2,200 W ceiling).',
   ac1: 'Run alone — never stack with a heavy item (AC + microwave / jug / air fryer / washing machine).',
   ac15: 'Run alone — never stack with a heavy item (AC + microwave / jug / air fryer / washing machine).',
   ac2: 'Run alone — never stack with a heavy item (AC + microwave / jug / air fryer / washing machine).',
@@ -246,23 +246,23 @@ export function canPair(a: string, b: string): boolean {
 }
 
 /**
- * Peter's recommended preset sequence (4 Dec 2026): iron → switch
+ * the user's recommended preset sequence (4 Dec 2026): iron → switch
  * OFF → pump water → switch OFF → washing machine → switch OFF →
  * induction burner + blender together → switch OFF → AC 8 h during
  * peak sun → switch AC OFF → standing fan from evening through night.
- * Durations are the library defaults, except the AC (8 h, as Peter
+ * Durations are the library defaults, except the AC (8 h, as the user
  * specified) and the standing fan (12 h, evening through night).
  */
 export const PRESET_STEPS: ScheduleStep[] = [
   { id: 'step-1', items: ['iron'], window: 'solar' },
   { id: 'step-2', items: ['pump'], window: 'solar' },
-  { id: 'step-3', items: ['wash'], window: 'solar' },
+  { id: 'step-3', items: ['wash-top'], window: 'solar' },
   { id: 'step-4', items: ['cooker', 'blend'], window: 'solar' },
   { id: 'step-5', items: ['ac15'], window: 'solar' },
   { id: 'step-6', items: ['standfan'], window: 'night' },
 ];
 
-/** The preset's durations, overriding the library defaults where Peter specified. */
+/** The preset's durations, overriding the library defaults where the user specified. */
 export const PRESET_HOURS: Record<string, number> = {
   ac15: 8,
   standfan: 12,

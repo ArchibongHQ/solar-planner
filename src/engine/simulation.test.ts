@@ -160,3 +160,35 @@ describe('helpers', () => {
     expect(DEFAULT_RULES.batUse).toBe(0.8);
   });
 });
+
+describe('simulateDay — battery class and duty factor (E1/E3)', () => {
+  it('a tubular battery floors at 50% SOC, lithium at 20%', () => {
+    const lithium = simulateDay(referenceLoad, msmall, SUN, NIGHT);
+    expect(lithium.minSocPct).toBeCloseTo(20, 9);
+    const tubular = simulateDay(referenceLoad, msmall, SUN, NIGHT, DEFAULT_RULES, 'tubular');
+    expect(tubular.minSocPct).toBeCloseTo(50, 9);
+    for (const step of tubular.steps) {
+      expect(step.socPct).toBeGreaterThanOrEqual(50 - 1e-9);
+    }
+  });
+
+  it('the load curve totals the duty-adjusted daily kWh for an AC load', () => {
+    // ac15 alone: 3.63 kWh/day duty-adjusted + 50 W idle x 24 h = 4.83 kWh.
+    const load = calcLoad([
+      {
+        id: 'ac15',
+        watts: 1100,
+        qty: 1,
+        hoursPerDay: 6,
+        kwhPerDay: null,
+        surgeWatts: 2500,
+        isAC: true,
+        acKind: 'inverter',
+      },
+    ]);
+    const sim = simulateDay(load, msmall, SUN, NIGHT);
+    expect(sim.loadKwh).toBeCloseTo(4.83, 2);
+    expect(sim.shortfallKwh).toBeCloseTo(0, 9);
+    expect(sim.loadServedKwh).toBeCloseTo(sim.loadKwh, 9);
+  });
+});

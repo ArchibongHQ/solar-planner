@@ -52,7 +52,7 @@ function sel(id: string, hours?: number, qty = 1): ApplianceSelection {
   };
 }
 
-/** Peter's preset, with the preset hours, plus the everyday baseline. */
+/** the user's preset, with the preset hours, plus the everyday baseline. */
 function presetLoad(): ApplianceSelection[] {
   const items = presetItems().map(({ id, hours }) => sel(id, hours || undefined));
   return [
@@ -61,7 +61,7 @@ function presetLoad(): ApplianceSelection[] {
     sel('fan', 10, 3),
     sel('tv', 6),
     sel('fridge'),
-    sel('freezer'),
+    sel('freezer-small'),
   ];
 }
 
@@ -136,7 +136,7 @@ describe('applySchedule', () => {
     const out = applySchedule(load, presetSchedule(), NO_WHEN, 0.5);
     expect(out.peakW).toBe(655 + 2400);
     // Largest single start-up extra: pump 2,250 − 750 = 1,500 W
-    // (AC 2,500 − 1,100 = 1,400 W; wash 1,200 − 500 = 700 W).
+    // (AC 2,500 − 1,100 = 1,400 W; wash-top 1,200 − 500 = 700 W).
     expect(out.extraSurgeW).toBe(1500);
     expect(out.surgeW).toBe(655 + 2400 + 1500);
     expect(out.sequentialPeakW).toBe(655 + 2400);
@@ -160,11 +160,11 @@ describe('scheduleHours', () => {
 });
 
 describe('preset', () => {
-  it('is Peter’s example: iron → pump → wash → cooker+blend → AC 8h → fan night', () => {
+  it('is the user’s example: iron → pump → wash-top → cooker+blend → AC 8h → fan night', () => {
     expect(PRESET_STEPS.map((s) => s.items.join('+'))).toEqual([
       'iron',
       'pump',
-      'wash',
+      'wash-top',
       'cooker+blend',
       'ac15',
       'standfan',
@@ -182,7 +182,7 @@ describe('preset', () => {
     expect(presetItems().map((p) => p.id)).toEqual([
       'iron',
       'pump',
-      'wash',
+      'wash-top',
       'cooker',
       'blend',
       'ac15',
@@ -198,7 +198,7 @@ describe('pairing rules', () => {
     expect(canPair('micro', 'ac15')).toBe(false);
     expect(canPair('kettle', 'ac1')).toBe(false);
     expect(canPair('airfryer', 'ac2')).toBe(false);
-    expect(canPair('wash', 'ac15')).toBe(false);
+    expect(canPair('wash-top', 'ac15')).toBe(false);
     expect(canPair('micro', 'micro')).toBe(false);
   });
 
@@ -234,7 +234,7 @@ describe('Lagos pass: new heavy loads (4 Dec 2026)', () => {
     expect(canPair('micro', 'ac15nv')).toBe(false);
     expect(canPair('kettle', 'ac1nv')).toBe(false);
     expect(canPair('airfryer', 'ac2nv')).toBe(false);
-    expect(canPair('wash', 'ac15nv')).toBe(false);
+    expect(canPair('wash-top', 'ac15nv')).toBe(false);
   });
 
   it('defaults the big new cooking loads to solar hours and the short daytime loads to day', () => {

@@ -11,15 +11,30 @@
  */
 
 import {
+  batteryDodFraction,
   DEFAULT_RULES,
+  DC_ONLY_MESSAGE,
   equipmentCost,
   inverterNeedKw,
   roundUp1,
+  type BatteryClass,
   type EnergyNeed,
   type LoadSummary,
   type SizingRules,
   type SystemSpec,
 } from './sizing';
+import {
+  batteryClassForSelection,
+  DEFAULT_BRAND_SELECTION,
+  installerBatteryParts,
+  installerInverterPick,
+  installerPanelPick,
+  pickBattery,
+  pickInverter,
+  pickPanels,
+  type BrandSelection,
+  type PriceBasis,
+} from './brands';
 import { bosCost, bosTotalFor, recommendBosMode, type BosInput, type BosLine, type BosMode, type BosSelection, type PremadeBox } from './bos';
 
 export interface PriceEntry {
@@ -58,6 +73,10 @@ export interface CustomBuild {
   inverterKw: number;
   inverterName: string;
   batteryKwh: number;
+  /** Battery class of this build (lithium by default; tubular when the tubular brand is picked). */
+  batteryClass: BatteryClass;
+  /** Price basis this build was priced on — one switch, never mixed. */
+  basis: PriceBasis;
   pvKwp: number;
   panels: number;
   roofM2: number;
@@ -72,6 +91,12 @@ export interface CustomBuild {
   bosCost: number;
   /** Lines with no stocked price — counted, never charged. */
   unpricedBosCount: number;
+  /** True when the total excludes unpriced items (an unpriced brand
+      part, or unpriced protection lines) — the total is honest about
+      what it does not cover. */
+  excludesUnpriced: boolean;
+  /** Names of the unpriced parts excluded from the total. */
+  unpricedParts: string[];
   installCost: number;
   deliveryCost: number;
   vatCost: number;
@@ -83,69 +108,60 @@ export interface CustomBuild {
 const PANEL_W = 650;
 const PANEL_M2 = 2.7;
 const VAT_RATE = 0.075;
-/** Usable continuous output is 80% of the inverter's nameplate rating. */
+/** Usable continuous output is four-fifths of the inverter's nameplate rating. */
 const INVERTER_CONTINUOUS_FRACTION = 0.8;
 
-interface InverterOption {
-  priceId: string;
-  kw: number;
-}
-
-/** Smallest stocked 48 V inverter that covers the need. There is no
- *  48 V 3.3 kW hybrid at either store — the 3.3 kW SRNE is a 24 V unit,
- *  so it must never appear in a 48 V build. */
-function pickInverter(needKw: number): InverterOption {
-  const options: InverterOption[] = [
-    { priceId: 'growatt-6k', kw: 6 },
-    { priceId: 'deye-8k', kw: 8 },
-  ];
-  for (const opt of options) {
-    if (opt.kw >= needKw) return opt;
-  }
-  // Above 8 kW, two 8 kW inverters in parallel.
-  return { priceId: 'deye-8k', kw: 8 };
-}
-
 /**
- * Cheapest mix of 5.12 kWh and 10.24 kWh 48 V batteries that covers the
- * need. Tries every count of the big pack and fills the rest with small
- * packs. Both packs are 51.2 V — a 48 V build must never mix in a 24 V
- * pack, so the old 25.6 V FIRMAN is not an option here.
+ * Installation labour by inverter size (P10 tier lookup).
+ *
+ * The tier boundaries are the plan's inference, recorded honestly,
+ * not asserted as derived: ₦200,000 was observed on every 1–3.5 kVA
+ * scenario, ₦300,000 on the two 6 kVA scenarios, and ₦400,000 once,
+ * on a page named 7.5 kVA that in fact specs an 8 kVA inverter. The
+ * 3.5–7.5 kVA large band is CHOSEN, not observed — a 4.2 kVA build
+ * is charged ₦300,000 here, ₦90,000 above its one observed ₦210,000
+ * figure. There is no fallback to the old superseded figure: a
+ * missing tier entry fails loudly instead of silently understating
+ * the install cost.
  */
-function pickBatteries(needKwh: number, prices: PriceMap): BuildPart[] {
-  const small = prices['hisense-5k'];
-  const big = prices['srne-10k'];
-  if (!small || !big) return [];
-  const smallKwh = 5.12;
-  const bigKwh = 10.24;
-  let best: { parts: BuildPart[]; cost: number } | null = null;
-  const maxBig = Math.ceil(needKwh / bigKwh);
-  for (let nBig = 0; nBig <= maxBig; nBig++) {
-    const remaining = needKwh - nBig * bigKwh;
-    const nSmall = remaining > 0 ? Math.ceil(remaining / smallKwh) : 0;
-    const parts: BuildPart[] = [];
-    if (nBig > 0) {
-      parts.push({
-        priceId: 'srne-10k',
-        name: big.name,
-        qty: nBig,
-        unitCost: big.price,
-        cost: nBig * big.price,
-      });
-    }
-    if (nSmall > 0) {
-      parts.push({
-        priceId: 'hisense-5k',
-        name: small.name,
-        qty: nSmall,
-        unitCost: small.price,
-        cost: nSmall * small.price,
-      });
-    }
-    const cost = parts.reduce((s, p) => s + p.cost, 0);
-    if (!best || cost < best.cost) best = { parts, cost };
+export function installCostForKva(inverterKva: number, prices: PriceMap): number {
+  const tierId =
+    inverterKva <= 3.5 ? 'install-small' : inverterKva <= 7.5 ? 'install-large' : 'install-xl';
+  const entry = prices[tierId];
+  if (!entry) {
+    throw new Error(
+      `Unknown install tier "${tierId}" for a ${inverterKva} kVA build — no install price on file, so its installed cost cannot be trusted.`,
+    );
   }
-  return best?.parts ?? [];
+  return entry.price;
+}
+
+/** Battery replacement year by class: tubular refreshes at year 4, lithium at year 9. */
+export function batteryLifeYearsForClass(batteryClass: BatteryClass): number {
+  return batteryClass === 'tubular' ? 4 : 9;
+}
+
+export interface OptimizeOptions {
+  /**
+   * Brand selection. ABSENT = the recommended defaults (Deye
+   * inverter / Pylontech battery / Jinko panel — PLAN.md §3), so
+   * every caller prices the same default build. PRESENT = each
+   * field the caller sets replaces its default; a field left out
+   * resolves to the recommended default. Named systems in
+   * systems.json keep their fixed parts and never reprice by
+   * brand — only these builds do.
+   */
+  brands?: BrandSelection;
+  /**
+   * Price basis: branded retail (default) or installer average.
+   * One switch — the two bases are never mixed in one total.
+   */
+  basis?: PriceBasis;
+  /**
+   * Battery class. Defaults to the class implied by the selected
+   * battery brand (tubular when the tubular brand is picked).
+   */
+  batteryClass?: BatteryClass;
 }
 
 function buildVariant(
@@ -154,7 +170,9 @@ function buildVariant(
   need: EnergyNeed,
   prices: PriceMap,
   rules: SizingRules,
+  options: OptimizeOptions = {},
 ): CustomBuild {
+  if (load.dcOnly) return buildDcVariant(variant, load, need, prices, options);
   const labels = {
     lean: 'Lean — the cheapest fit',
     balanced: 'Balanced — recommended',
@@ -163,58 +181,163 @@ function buildVariant(
   const autonomyDays = variant === 'comfort' ? 2 : 1;
   const headroom = variant === 'lean' ? 1 : variant === 'balanced' ? 1.15 : 1.25;
 
+  const basis = options.basis ?? 'retail';
+  const batteryClass = options.batteryClass ?? batteryClassForSelection(options.brands);
+  const usableFraction =
+    batteryClass === 'tubular' ? batteryDodFraction('tubular') : rules.batUse;
+
   // Battery must hold the night's energy for `autonomyDays` nights.
-  const batteryNeed = (need.nightKwh * autonomyDays) / rules.batUse;
+  const batteryNeed = (need.nightKwh * autonomyDays) / usableFraction;
 
   const inverterNeed = load.peakW / 1000 / rules.invLoad;
-  const inverter = pickInverter(inverterNeed * (variant === 'lean' ? 1 : 1.05));
-  const inverterCount = inverter.kw >= 8 && inverterNeed > 8 ? 2 : 1;
+  const inverterNeedWithMargin = inverterNeed * (variant === 'lean' ? 1 : 1.05);
+  const unpricedParts: string[] = [];
 
-  // Panels must make the day's energy, with headroom so the battery can
-  // recharge after cloudy days (Comfort gets the most headroom).
-  const panels = Math.max(1, Math.ceil((need.pvKwp * headroom * 1000) / PANEL_W));
-  const pvKwp = roundUp1((panels * PANEL_W) / 1000);
+  // Resolve the three parts: brand picks (or the installer-average
+  // leg). An absent selection resolves to the recommended defaults,
+  // so there is one default build, not two. An unpriced pick
+  // contributes NOTHING to the total — the part is left out and the
+  // build carries the flag.
+  let inverterKw: number;
+  let inverterName: string;
+  let inverterPart: BuildPart | null = null;
+  let batteryParts: BuildPart[] = [];
+  let batteryKwh = 0;
+  let panels = 0;
+  let panelWatts = PANEL_W;
+  let panelPart: BuildPart | null = null;
 
-  const batteryParts = pickBatteries(batteryNeed * headroom, prices);
-  const batteryKwh = batteryParts.reduce(
-    (s, p) => s + p.qty * (p.priceId === 'srne-10k' ? 10.24 : 5.12),
-    0,
-  );
+  if (basis === 'installer') {
+    const inv = installerInverterPick(inverterNeedWithMargin, prices);
+    if (inv) {
+      inverterKw = inv.kw * inv.qty;
+      inverterName = inv.name;
+      inverterPart = {
+        priceId: inv.priceId,
+        name: inv.name,
+        qty: inv.qty,
+        unitCost: inv.unitCost,
+        cost: inv.cost,
+      };
+    } else {
+      inverterKw = roundUp1(inverterNeed);
+      inverterName = 'Inverter (installer average — no price on file)';
+      unpricedParts.push('inverter');
+    }
+    if (batteryClass === 'tubular') {
+      batteryParts = pickBattery(batteryNeed * headroom, { battery: 'tubular' }, prices).map(
+        (p) => ({ priceId: p.priceId, name: p.name, qty: p.qty, unitCost: p.unitCost, cost: p.cost }),
+      );
+    } else {
+      batteryParts = installerBatteryParts(batteryNeed * headroom, prices).map((p) => ({
+        priceId: p.priceId,
+        name: p.name,
+        qty: p.qty,
+        unitCost: p.unitCost,
+        cost: p.cost,
+      }));
+    }
+    if (batteryParts.length === 0) unpricedParts.push('battery');
+    // Per-kWh parts (tubular / installer-average) carry their kWh
+    // as the quantity, so the quantity sum is the nameplate kWh.
+    batteryKwh = batteryParts.reduce((s, p) => s + p.qty, 0);
+    const panelPick = installerPanelPick(need.pvKwp * headroom, prices);
+    if (panelPick) {
+      panels = panelPick.count;
+      panelWatts = panelPick.watts;
+      panelPart = {
+        priceId: panelPick.priceId,
+        name: panelPick.name,
+        qty: panelPick.count,
+        unitCost: panelPick.unitCost,
+        cost: panelPick.cost,
+      };
+    } else {
+      panels = 0;
+      unpricedParts.push('solar panels');
+    }
+  } else {
+    // One default, not two (F1): an absent selection resolves to
+    // the recommended defaults (Deye / Pylontech / Jinko), so the
+    // no-arg build is the build the UI shows. The old legacy picks
+    // (Growatt / Hisense / SRNE mix) are gone — they were a second
+    // default with a different total for the same load.
+    const brands = options.brands ?? DEFAULT_BRAND_SELECTION;
+    const inv = pickInverter(inverterNeedWithMargin, brands, prices);
+    if (inv) {
+      inverterKw = inv.kw * inv.qty;
+      inverterName = inv.name;
+      inverterPart = {
+        priceId: inv.priceId,
+        name: inv.name,
+        qty: inv.qty,
+        unitCost: inv.unitCost,
+        cost: inv.cost,
+      };
+    } else {
+      inverterKw = roundUp1(inverterNeed);
+      inverterName = `Inverter (${brands.inverter} — no verified price)`;
+      unpricedParts.push('inverter');
+    }
+    const picked = pickBattery(batteryNeed * headroom, brands, prices);
+    batteryParts = picked.map((p) => ({
+      priceId: p.priceId,
+      name: p.name,
+      qty: p.qty,
+      unitCost: p.unitCost,
+      cost: p.cost,
+    }));
+    batteryKwh = picked.reduce((s, p) => s + p.kwh, 0);
+    if (picked.length === 0) {
+      unpricedParts.push('battery');
+      batteryKwh = 0;
+    }
+    const panelPick = pickPanels(need.pvKwp * headroom, brands, prices);
+    if (panelPick) {
+      panels = panelPick.count;
+      panelWatts = panelPick.watts;
+      panelPart = {
+        priceId: panelPick.priceId,
+        name: panelPick.name,
+        qty: panelPick.count,
+        unitCost: panelPick.unitCost,
+        cost: panelPick.cost,
+      };
+    } else {
+      panels = 0;
+      unpricedParts.push('solar panels');
+    }
+  }
+
+  const pvKwp = panels > 0 ? roundUp1((panels * panelWatts) / 1000) : 0;
 
   const parts: BuildPart[] = [
-    {
-      priceId: inverter.priceId,
-      name: prices[inverter.priceId]?.name ?? 'Inverter',
-      qty: inverterCount,
-      unitCost: prices[inverter.priceId]?.price ?? 0,
-      cost: inverterCount * (prices[inverter.priceId]?.price ?? 0),
-    },
-    {
-      priceId: 'jinko-650',
-      name: prices['jinko-650']?.name ?? 'Solar panel',
-      qty: panels,
-      unitCost: prices['jinko-650']?.price ?? 0,
-      cost: panels * (prices['jinko-650']?.price ?? 0),
-    },
+    ...(inverterPart ? [inverterPart] : []),
+    ...(panelPart ? [panelPart] : []),
     ...batteryParts,
   ];
 
   // Cost the parts, then price the protection in the recommended mode
   // (individual lines, or one pre-made box) — no percentage markup.
+  // The protection sizing uses the intended sizes even when a part
+  // is unpriced and therefore absent from the parts list.
   const partsCost = parts.reduce((s, p) => s + p.cost, 0);
   const priceNumbers: Record<string, number> = Object.fromEntries(
     Object.entries(prices).map(([k, v]) => [k, v.price]),
   );
   const bosInput: BosInput = {
     kind: 'built',
-    panels,
-    batteryKwh,
+    panels:
+      panels > 0
+        ? panels
+        : Math.max(1, Math.ceil((need.pvKwp * headroom * 1000) / panelWatts)),
+    batteryKwh: batteryKwh > 0 ? batteryKwh : roundUp1(batteryNeed * headroom),
     batteryVoltageV: 48,
-    inverterKw: inverter.kw * inverterCount,
-    continuousW: inverter.kw * inverterCount * 1000 * INVERTER_CONTINUOUS_FRACTION,
+    inverterKw,
+    continuousW: inverterKw * 1000 * INVERTER_CONTINUOUS_FRACTION,
   };
   const bos = bosTotalFor(recommendBosMode(bosInput, priceNumbers).mode, bosInput, priceNumbers);
-  const installCost = prices['install-built']?.price ?? 150000;
+  const installCost = installCostForKva(inverterKw, prices);
   const deliveryCost = prices['delivery']?.price ?? 50000;
   const vatCost = Math.round((partsCost + bos.cost) * VAT_RATE);
   const totalCost =
@@ -232,18 +355,25 @@ function buildVariant(
     notes.push('Panels are oversized so the battery can recharge even on a dull day.');
   }
   if (batteryKwh > 0) {
+    // The usable copy states this build's own fraction — it is
+    // computed, never a hardcoded figure.
     notes.push(
-      `${roundUp1(batteryKwh)} kWh of lithium battery — about ${roundUp1(batteryKwh * rules.batUse)} kWh usable at 80% depth of discharge.`,
+      `${roundUp1(batteryKwh)} kWh of ${batteryClass} battery — about ${roundUp1(batteryKwh * usableFraction)} kWh usable at ${Math.round(usableFraction * 100)}% depth of discharge.`,
     );
+  }
+  if (unpricedParts.length > 0) {
+    notes.push(`Excludes unpriced items: ${unpricedParts.join(', ')}.`);
   }
 
   return {
     variant,
     label: labels[variant],
     autonomyDays,
-    inverterKw: inverter.kw * inverterCount,
-    inverterName: prices[inverter.priceId]?.name ?? 'Inverter',
+    inverterKw,
+    inverterName,
     batteryKwh: roundUp1(batteryKwh),
+    batteryClass,
+    basis,
     pvKwp,
     panels,
     roofM2: Math.round(panels * PANEL_M2 * 10) / 10,
@@ -254,6 +384,129 @@ function buildVariant(
     bosMode: bos.mode,
     bosCost: bos.cost,
     unpricedBosCount: bos.unpricedCount,
+    excludesUnpriced: unpricedParts.length > 0 || bos.unpricedCount > 0,
+    unpricedParts,
+    installCost,
+    deliveryCost,
+    vatCost,
+    totalCost,
+    notes,
+  };
+}
+
+/**
+ * A DC-pump-only load (E4): panels + controller only, inverter
+ * 0 kW, no battery. Panels follow the pump rule — 1.3 W of panel
+ * per W of pump on Lean, 1.4 on Balanced, 1.5 on Comfort — floored
+ * by the sizing need. The Money-tab cost is panels + controller +
+ * install, with no inverter line: the parts list contains no
+ * inverter part at all.
+ */
+function buildDcVariant(
+  variant: 'lean' | 'balanced' | 'comfort',
+  load: LoadSummary,
+  need: EnergyNeed,
+  prices: PriceMap,
+  options: OptimizeOptions = {},
+): CustomBuild {
+  const labels = {
+    lean: 'Lean — the cheapest fit',
+    balanced: 'Balanced — recommended',
+    comfort: 'Comfort — two cloudy days of cover',
+  };
+  const basis = options.basis ?? 'retail';
+  const panelFactor = variant === 'lean' ? 1.3 : variant === 'balanced' ? 1.4 : 1.5;
+  const unpricedParts: string[] = [];
+
+  let panelWatts = PANEL_W;
+  let panelPick: { priceId: string; name: string; unitCost: number } | null = null;
+  if (basis === 'installer') {
+    const pick = installerPanelPick(need.pvKwp, prices);
+    if (pick) {
+      panelWatts = pick.watts;
+      panelPick = { priceId: pick.priceId, name: pick.name, unitCost: pick.unitCost };
+    } else {
+      unpricedParts.push('solar panels');
+    }
+  } else {
+    // One default (F1): an absent selection is the recommended
+    // defaults, so the no-arg DC build uses Jinko panels too.
+    const pick = pickPanels(need.pvKwp, options.brands ?? DEFAULT_BRAND_SELECTION, prices);
+    if (pick) {
+      panelWatts = pick.watts;
+      panelPick = { priceId: pick.priceId, name: pick.name, unitCost: pick.unitCost };
+    } else {
+      unpricedParts.push('solar panels');
+    }
+  }
+  const panels = Math.max(
+    1,
+    Math.ceil((need.pvKwp * 1000) / panelWatts),
+    Math.ceil((load.peakW * panelFactor) / panelWatts),
+  );
+  const pvKwp = roundUp1((panels * panelWatts) / 1000);
+
+  const parts: BuildPart[] = [];
+  if (panelPick) {
+    parts.push({
+      priceId: panelPick.priceId,
+      name: panelPick.name,
+      qty: panels,
+      unitCost: panelPick.unitCost,
+      cost: panels * panelPick.unitCost,
+    });
+  }
+  const controller = prices['mppt-80a'];
+  if (controller) {
+    parts.push({
+      priceId: 'mppt-80a',
+      name: controller.name,
+      qty: 1,
+      unitCost: controller.price,
+      cost: controller.price,
+    });
+  } else {
+    unpricedParts.push('charge controller');
+  }
+
+  const partsCost = parts.reduce((s, p) => s + p.cost, 0);
+  // No inverter, so the small install tier applies.
+  const installCost = installCostForKva(0, prices);
+  const deliveryCost = prices['delivery']?.price ?? 50000;
+  const vatCost = Math.round(partsCost * VAT_RATE);
+  const totalCost =
+    Math.round((partsCost + installCost + deliveryCost + vatCost) / 10000) * 10000;
+
+  const notes: string[] = [
+    DC_ONLY_MESSAGE,
+    `Panels sized at ${panelFactor} W per W of pump, so the pump runs on direct sun.`,
+    'No battery: the pump runs only while the sun shines, so there is nothing to store for the night.',
+  ];
+  if (unpricedParts.length > 0) {
+    notes.push(`Excludes unpriced items: ${unpricedParts.join(', ')}.`);
+  }
+
+  return {
+    variant,
+    label: labels[variant],
+    autonomyDays: 0,
+    inverterKw: 0,
+    inverterName: 'None — DC pump runs straight from panels',
+    batteryKwh: 0,
+    batteryClass: 'lithium',
+    basis,
+    pvKwp,
+    panels,
+    roofM2: Math.round(panels * PANEL_M2 * 10) / 10,
+    parts,
+    partsCost,
+    bosLines: [],
+    premade: null,
+    bosMode: 'individual',
+    bosCost: 0,
+    unpricedBosCount: 0,
+    excludesUnpriced: unpricedParts.length > 0,
+    unpricedParts,
     installCost,
     deliveryCost,
     vatCost,
@@ -280,14 +533,16 @@ export function optimizeBuilds(
   need: EnergyNeed,
   prices: PriceMap,
   rules: SizingRules = DEFAULT_RULES,
+  options: OptimizeOptions = {},
 ): CustomBuild[] {
   if (load.dailyKwh <= 0) return [];
   // Two 8 kW inverters in parallel are the biggest right-sized build.
   // A load needing more inverter than that is out of scope — returning
   // a build anyway would present an under-covering system as a fit.
-  if (inverterNeedKw(load.peakW, rules) > 16) return [];
+  // A DC-only load needs no inverter at all, so the cap does not apply.
+  if (!load.dcOnly && inverterNeedKw(load.peakW, rules) > 16) return [];
   return (['lean', 'balanced', 'comfort'] as const).map((v) =>
-    buildVariant(v, load, need, prices, rules),
+    buildVariant(v, load, need, prices, rules, options),
   );
 }
 
@@ -335,7 +590,7 @@ export function installedCost(
     total: equipment,
   } = equipmentCost(system, priceNumbers, selection, mode);
   const isKit = system.kind === 'kit';
-  const install = isKit ? 0 : (prices['install-built']?.price ?? 150000);
+  const install = isKit ? 0 : installCostForKva(system.inverterKw, prices);
   const delivery = isKit ? 25000 : (prices['delivery']?.price ?? 50000);
   const vat = isKit ? 0 : Math.round((partsCost + bosCost) * VAT_RATE);
   const total = Math.round((equipment + install + delivery + vat) / 10000) * 10000;
@@ -407,6 +662,12 @@ export interface MoneyOptions {
   degradation?: number;
   years?: number;
   batteryLifeYears?: number;
+  /**
+   * Battery class of the build being projected. Sets the default
+   * replacement year when batteryLifeYears is not given explicitly:
+   * tubular refreshes at year 4, lithium at year 9.
+   */
+  batteryClass?: BatteryClass;
 }
 
 export function moneyProjection(
@@ -421,7 +682,7 @@ export function moneyProjection(
     tariffEscalation = 0.1,
     degradation = 0.005,
     years = 10,
-    batteryLifeYears = 9,
+    batteryLifeYears = batteryLifeYearsForClass(opts.batteryClass ?? 'lithium'),
   } = opts;
 
   const monthlyKwh = dailyKwh * DEFAULT_RULES.daysPerMonth;

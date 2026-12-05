@@ -4,7 +4,7 @@ Pick your appliances and budget, and find the solar design that fits your
 Nigerian home — with honest prices, a right-sized build (not just fixed
 tiers), and the payback story.
 
-Built by **Peter Archibong**. No account, no tracking,
+Built by **ArchibongHQ**. No account, no tracking,
 no backend: every sum runs on your own device, and your entries are never
 collected or stored.
 
@@ -21,6 +21,75 @@ npm run preview  # serve the production build locally
 The production output in `dist/` is a static site — host it anywhere that
 serves files. Share links are URL parameters, so
 nothing needs a server.
+
+## Maintainer runbook — keeping the data honest
+
+The data in `src/data/` is a dated, sourced dataset, refreshed by two
+maintainer scripts in `scripts/` (plain Node, JSON only, never importing
+`src/` TypeScript). Both call the local firecrawl-local HTTP API on
+`127.0.0.1:3002`; if that server is not running they fail with a named
+`FirecrawlDownError` and write nothing — check it first with
+`curl -s http://127.0.0.1:3002/health`. Both are maintainer-run, not CI,
+and both are dry-run by default. The full SOP is the `solar-planner-ops`
+skill (`~/workspace/custom-skills/solar-planner-ops/SKILL.md`).
+
+### Refresh prices
+
+```bash
+node scripts/refresh-prices.mjs [--out <dir>] [--date YYYY-MM-DD]
+```
+
+Re-checks every `prices.json` entry that has a listing URL (Fouani,
+CDCare's shop app at cdcare.app, Betapawa, Jumia) and re-derives the
+installer-average figures from the installer scenario pages. It emits a
+dated report + a proposed prices.json diff under
+`solarpal-rea/phase4/price-refresh-<date>/`. **It never writes
+`prices.json`, in any mode.** A conflict is reported with both figures
+(ours and the store's) — a human picks the resolution and edits the file
+by hand, with source + date. Entries with no listing URL are reported
+skipped, not marked verified; a page with no parseable figure is
+`unparseable`, never filled in.
+
+### Import builds
+
+```bash
+node scripts/import-builds.mjs            # dry-run: report + candidate only
+node scripts/import-builds.mjs --write    # promote, only when the run passed
+```
+
+Re-crawls the builds list, validates each build against the `builds.json`
+schema (owner name/handle may both be null on self-reported builds,
+`sourceLink` may be null, `photoPaths` may be empty), rewords verification
+to "Self-reported by the owner; not independently verified by us.",
+rewrites photo attribution to cite the original source (X / YouTube /
+TikTok) only, and downloads photos to `public/builds/<build-id>/` (HTTP
+200, JPEG, > 1 KB). A dry run writes only to the staging area
+(`solarpal-rea/phase4/builds-import-<date>/`). With `--write` the script
+stages the candidate, re-validates it, backs the current `builds.json` up
+to the staging dir, and only then copies the candidate over
+`src/data/builds.json` — and only when validation passed, every crawled
+build parsed, and no source link was dead. A parse failure, a schema
+break, a build missing from the crawl, or a dead source link fails the run
+loudly (exit 1) and nothing is promoted. A dead original-source link ships
+owner-only, without that link; a failed photo download is recorded, not
+fatal to the other builds.
+
+**Takedown on objection:** the build photos are user-submitted, hosted on
+an explicit decision. If an owner objects, remove the photo (and the build
+if asked) — no argument, no delay.
+
+### After any data change
+
+```bash
+npm test        # full suite green
+npm run build   # clean
+npm run lint    # 0 warnings, 0 errors
+```
+
+plus the three name gates from §6 of the skill (assistant-name, company-name
+and source-site greps over `src/ public/ src/data/`) — all must read 0.
+(The gate words are deliberately not printed here: a literal occurrence in
+this file would trip the grep itself.)
 
 ## What it does
 
@@ -174,4 +243,4 @@ in the app), `tariffs.json` (NERC July 2025, Abuja DisCo).
 
 ## License
 
-MIT — see `LICENSE`. Copyright (c) 2026 Peter Archibong.
+MIT — see `LICENSE`. Copyright (c) 2026 ArchibongHQ.

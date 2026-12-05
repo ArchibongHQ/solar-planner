@@ -13,6 +13,8 @@ import type { ApplianceSelection } from '../engine/sizing';
 import type { Schedule, WhenChoice } from '../engine/schedule';
 import { DEFAULT_WHEN, canPair, presetItems, presetSchedule, stepWindowAllowed, whenOptionsFor } from '../engine/schedule';
 import { pickableGenerators } from '../engine/generator';
+import { DEFAULT_BRAND_SELECTION, type BrandSelection, type PriceBasis } from '../engine/brands';
+import brandsData from '../data/brands.json';
 import appliancesData from '../data/appliances.json';
 import statesData from '../data/states.json';
 import tariffsData from '../data/tariffs.json';
@@ -56,6 +58,32 @@ export interface PlannerState {
   setup: 'standard' | 'generator';
   /** The chosen generator level id, when setup is 'generator'. */
   generatorId: string | null;
+  /** Brand picked per component class (brand ids from brands.json).
+      Always an explicit selection starting from the recommended
+      defaults (Deye / Pylontech / Jinko) — the picker never leaves
+      this unset, so the optimizer's supplied-selection default
+      applies, not its long-standing no-argument picks. */
+  brands: Required<BrandSelection>;
+  /** Price basis: branded retail (default) or installer average.
+      One switch — the two bases are never mixed in one total. */
+  basis: PriceBasis;
+}
+
+/** Brand ids the picker may offer, per class (from brands.json). */
+const BRAND_IDS: Record<keyof Required<BrandSelection>, string[]> = {
+  inverter: (brandsData.inverters as { id: string }[]).map((b) => b.id),
+  battery: (brandsData.batteries as { id: string }[]).map((b) => b.id),
+  panel: (brandsData.panels as { id: string }[]).map((b) => b.id),
+};
+
+/** A brand id from a share link, or the recommended default when the
+    id is unknown — an unknown id never crashes the app. */
+export function validBrandId(
+  cls: keyof Required<BrandSelection>,
+  id: string | null | undefined,
+): string {
+  if (id && BRAND_IDS[cls].includes(id)) return id;
+  return DEFAULT_BRAND_SELECTION[cls];
 }
 
 export interface LibraryAppliance {
@@ -69,6 +97,10 @@ export interface LibraryAppliance {
   surgeWatts: number;
   isAC: boolean;
   isBigAC: boolean;
+  /** Air-conditioner compressor kind (inverter / non-inverter) — drives the duty factor. */
+  acKind?: 'inverter' | 'non-inverter';
+  /** True for DC-only items (DC solar pumps): they need no inverter. */
+  dcOnly?: boolean;
   minTier: number;
   note: string;
   on: boolean;
@@ -107,10 +139,12 @@ export function defaultState(): PlannerState {
     schedule: { enabled: false, steps: [] },
     setup: 'standard',
     generatorId: null,
+    brands: { ...DEFAULT_BRAND_SELECTION },
+    basis: 'retail',
   };
 }
 
-/** Apply Peter's recommended preset sequence: switch on every item
+/** Apply the user's recommended preset sequence: switch on every item
     the preset needs (with the preset hours where it specifies them)
     and set the schedule to the preset. Items already on keep their
     quantity; their hours move to the preset's. */
@@ -158,6 +192,8 @@ export function selectionsOf(state: PlannerState): ApplianceSelection[] {
       surgeWatts: a.surgeWatts,
       isAC: a.isAC,
       isBigAC: a.isBigAC,
+      acKind: a.acKind,
+      dcOnly: a.dcOnly,
       minTier: a.minTier,
     });
   }
@@ -211,7 +247,7 @@ export function stateToQuery(state: PlannerState): string {
   }
   if (whenParts.length > 0) params.set('when2', whenParts.join(','));
   // The sequential schedule, e.g. `sched=1&steps=iron:solar,pump:solar,
-  // wash:solar,cooker+blend:solar,ac15:solar,standfan:night`.
+  // wash-top:solar,cooker+blend:solar,ac15:solar,standfan:night`.
   if (state.schedule.enabled && state.schedule.steps.length > 0) {
     params.set('sched', '1');
     params.set(
@@ -234,6 +270,18 @@ export function stateToQuery(state: PlannerState): string {
         `${encodeURIComponent(c.name).replace(/~/g, '%7E')}~${c.watts}~${c.qty}~${c.hours}~${c.motor ? 1 : 0}~1`,
     );
   if (ownParts.length > 0) params.set('own', ownParts.join('|'));
+  // Brand picks: only the classes that differ from the recommended
+  // defaults travel in the link (e.g. brand-inv=deye&brand-bat=
+  // pylontech&brand-pv=jinko); an absent class restores to the
+  // recommended default on read.
+  if (state.brands.inverter !== DEFAULT_BRAND_SELECTION.inverter)
+    params.set('brand-inv', state.brands.inverter);
+  if (state.brands.battery !== DEFAULT_BRAND_SELECTION.battery)
+    params.set('brand-bat', state.brands.battery);
+  if (state.brands.panel !== DEFAULT_BRAND_SELECTION.panel)
+    params.set('brand-pv', state.brands.panel);
+  // Price basis: only the installer basis travels; retail is the default.
+  if (state.basis === 'installer') params.set('basis', 'installer');
   return params.toString();
 }
 
@@ -392,5 +440,15 @@ export function stateFromQuery(query: string): PlannerState {
       base.generatorId = pickable[0]?.id ?? null;
     }
   }
+  // Brand picks from the share link: an unknown id falls back to the
+  // recommended default for that class, never a crash.
+  base.brands = {
+    inverter: validBrandId('inverter', q.get('brand-inv')),
+    battery: validBrandId('battery', q.get('brand-bat')),
+    panel: validBrandId('panel', q.get('brand-pv')),
+  };
+  // Price basis: installer only when the link says so; anything else
+  // (including a bad value) is branded retail, the default.
+  if (q.get('basis') === 'installer') base.basis = 'installer';
   return base;
 }
