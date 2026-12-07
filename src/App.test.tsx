@@ -449,8 +449,13 @@ describe('Phase 3 — brand picker flows into the builds', () => {
       root?.render(<App />);
     });
     const text = container.textContent ?? '';
-    expect(text).toContain('Plan tools');
-    expect(text).toContain('Learn');
+    // Group labels are screen-reader group names now, not visible text:
+    // the nav is one scrollable row (round-2 rebuild), so the labels
+    // live on role="group" aria-labels instead of visible headings.
+    const groups = Array.from(
+      container.querySelectorAll('nav [role="group"]'),
+    ).map((g) => g.getAttribute('aria-label'));
+    expect(groups).toEqual(['Plan tools', 'Learn', 'Data']);
     expect(text).toContain('Real Builds');
     expect(text).toContain('Scenarios');
     expect(text).toContain('How it works');

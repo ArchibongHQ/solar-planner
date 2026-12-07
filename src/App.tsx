@@ -518,12 +518,13 @@ export default function App() {
       <header className="border-b border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4">
           <div>
-            <h1 className="flex items-center gap-2 text-2xl font-medium tracking-tight sm:text-3xl">
+            <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
               <span className="sun-disc" aria-hidden="true" />
-              Solar Planner <span className="text-accent-ink dark:text-accent">by ArchibongHQ</span>
+              Solar Planner
             </h1>
             <p className="text-sm text-stone-600 dark:text-stone-400">
-              Pick your appliances and budget, and find the solar design that fits your Nigerian home.
+              by ArchibongHQ — pick your appliances and budget, and find the
+              solar design that fits your Nigerian home.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -588,20 +589,26 @@ export default function App() {
             </button>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-5xl flex-wrap items-start gap-4 px-4 pb-3" aria-label="Sections">
-          {tabGroups.map((g) => (
-            <div key={g.label} className="flex flex-col gap-1">
-              <span className="px-1 text-[11px] font-semibold tracking-wide text-stone-500 uppercase dark:text-stone-400">
-                {g.label}
-              </span>
-              <div className="flex flex-wrap gap-1.5">
+        {/* One scrollable tab row (shared token pattern): all 11 tabs in
+            group order, no wrapping, no group-label stack. Group labels
+            survive as screen-reader group names only; the right-edge
+            fade is the scroll affordance. */}
+        <nav className="relative mx-auto max-w-5xl px-4 pb-3" aria-label="Sections">
+          <div className="planner-tabs">
+            {tabGroups.map((g) => (
+              <div
+                key={g.label}
+                role="group"
+                aria-label={g.label}
+                className="flex flex-none gap-1.5"
+              >
                 {g.tabs.map((t) => (
                   <button
                     key={t.id}
                     type="button"
                     onClick={() => setTab(t.id)}
                     aria-current={tab === t.id ? 'page' : undefined}
-                    className={`min-h-11 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap sm:min-h-10 ${
+                    className={`min-h-11 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap ${
                       tab === t.id
                         ? 'bg-accent text-on-accent'
                         : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800'
@@ -611,8 +618,9 @@ export default function App() {
                   </button>
                 ))}
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+          <span aria-hidden="true" className="planner-tabs-fade absolute inset-y-0 right-4 w-4" />
         </nav>
       </header>
 
@@ -1038,7 +1046,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
-        <div className="mx-auto max-w-5xl px-4 py-5 text-sm text-stone-600 dark:text-stone-400">
+        <div className="planner-footer mx-auto max-w-5xl px-4 pt-5 text-sm text-stone-600 dark:text-stone-400">
           <p>
             <strong className="inline-flex items-center gap-1.5 text-stone-900 dark:text-stone-100">
               <span className="sun-disc" aria-hidden="true" />

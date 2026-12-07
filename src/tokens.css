@@ -79,6 +79,7 @@
 .planner-tabs {
   display: flex;
   flex-wrap: nowrap;
+  gap: 0.5rem;
   overflow-x: auto;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
