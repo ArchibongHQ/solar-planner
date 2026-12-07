@@ -1,0 +1,133 @@
+/* Shared planner tokens — Solar / EV / Homelab. One system.
+ *
+ * Owner: Solar rebuild (token-system owner for all three planners).
+ * Decisions: see TOKENS-SPEC.md in the rebuild staging dir
+ * (~/workspace/scratch/design-rebuild-2026-12-07/solar-rebuild-r2/).
+ * The short version:
+ * - Shared accent is the house amber #FFB800 everywhere. Homelab's
+ *   cyan #0E7490 is retired.
+ * - h1 is 24px / 600 / tracking-tight on all three tools.
+ * - ONE tab pattern: a single scrollable tab row (.planner-tabs),
+ *   with a right-edge fade as the scroll affordance.
+ * - Type: 12px labels, 14px body, 18px section heads, 24px h1 /
+ *   verdict names. No other body sizes.
+ * - Motion (Operate allowlist only): 150ms value-change flash,
+ *   instant state changes ≤150ms, loading skeleton. No scroll-linked
+ *   motion of any kind. No Smooth-Scroll Operator in these tools.
+ * - Reduced motion is gentler, not zero (Design Taste v2.0.0 §7):
+ *   movement stops, opacity/colour changes may stay, nothing stays
+ *   hidden. The old global kill
+ *   (`* { transition: none !important; animation: none !important; }`)
+ *   is banned by the skill and must never come back.
+ * - Netlify badge safe-area: the badge is a fixed 194×64 iframe,
+ *   bottom-right (measured 7 Dec 2026). The clean fix is the Netlify
+ *   dashboard toggle (Peter's step); until then the footer reserves
+ *   88px so the badge never covers content (.planner-footer).
+ *
+ * EV and Homelab adopt this file: copy it, keep the values, adapt
+ * only what is tool-specific below the "Tool-specific" line (there is
+ * nothing below that line in this file — everything here is shared).
+ */
+
+@import "tailwindcss";
+
+@theme {
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* Neutrals — the ink ramp (Design Taste house ramp).
+     Light: page #F5F7FA, card #FFFFFF, raised #ECEFF4.
+     Dark: page #0B1120, card #111827, raised #1A2233 / #232F45.
+     Muted #565E6E: the old #626B7C measured 4.44:1 on raised #ECEFF4
+     in the 7 Dec 2026 pass-2 probe (the old comment claiming 4.66:1
+     was the un-composited figure — wrong on the real surface).
+     #565E6E is 5.65:1 on raised #ECEFF4, 6.52:1 on white, 6.07:1 on
+     the page — above WCAG AA on every light surface it sits on.
+     Every text-stone-500 use carries a dark:text-stone-400 override,
+     so darkening the token is light-only in practice; dark muted text
+     stays stone-400 #8A94A8 (5.81:1 on #111827). */
+  --color-stone-50: #f5f7fa;
+  --color-stone-100: #eceff4;
+  --color-stone-200: #d9dee8;
+  --color-stone-300: #b9c1d0;
+  --color-stone-400: #8a94a8;
+  --color-stone-500: #565e6e;
+  --color-stone-600: #4b5565;
+  --color-stone-700: #232f45;
+  --color-stone-800: #1a2233;
+  --color-stone-900: #111827;
+  --color-stone-950: #0b1120;
+
+  /* Accent — amber #FFB800 (house accent, from the World: noon sun).
+     Fills take dark text (#1A1400); thin lines and small text on light
+     take the darkened #8A6100; on dark, #FFB800 text is used directly. */
+  --color-accent: #ffb800;
+  --color-accent-hover: #e5a800;
+  --color-on-accent: #1a1400;
+  --color-accent-ink: #8a6100;
+}
+
+/* ONE tab pattern for all three planners: a single scrollable row.
+   No wrapping, no group-label stack. Group labels are dropped from
+   the nav chrome and kept as visually-hidden headings for screen
+   readers only. The right-edge fade is the scroll affordance — never
+   hide the scrollbar without it (a scrollable strip with no affordance
+   reads as clipped content). Tabs are 44px tall; the active tab is an
+   amber fill with dark text; inactive tabs are neutral text with a
+   hover background. Same height active or not — choosing a tab never
+   moves the row. */
+.planner-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.planner-tabs::-webkit-scrollbar {
+  display: none;
+}
+.planner-tabs button {
+  flex: none;
+  white-space: nowrap;
+  min-height: 44px;
+}
+.planner-tabs-fade {
+  pointer-events: none;
+  /* The fade blends into the header background (white / stone-900),
+     not the page background. */
+  background: linear-gradient(to right, transparent, #ffffff);
+}
+.dark .planner-tabs-fade {
+  background: linear-gradient(to right, transparent, #111827);
+}
+
+/* Netlify badge safe-area (code fallback; the dashboard toggle is the
+   clean fix and remains Peter's step). The badge is a fixed 194×64
+   iframe, bottom-right — 64px + 24px breathing room = 88px. */
+.planner-footer {
+  padding-bottom: 88px;
+}
+
+/* Reduced motion (Design Taste v2.0.0 §7): gentler, not zero.
+   Movement stops; opacity/colour changes may stay; nothing stays
+   hidden. The reveal renders in its final state instantly. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 150ms !important;
+    transition-property:
+      opacity, background-color, border-color, color, outline-color !important;
+    scroll-behavior: auto !important;
+  }
+  .reveal,
+  .reveal.reveal-armed {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

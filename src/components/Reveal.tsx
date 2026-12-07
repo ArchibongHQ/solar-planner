@@ -9,11 +9,21 @@
  * the scroll position itself. Operate surfaces (Planner, Compare,
  * Money, System, Dashboard, Prices) never use this component.
  *
- * Motion budget: transform + opacity only, 500ms entrance, stagger in
- * 60ms steps capped at 300ms. Under `prefers-reduced-motion` the global
- * rule in index.css kills the transition, so the class change applies
- * instantly and nothing stays hidden. When IntersectionObserver is
- * unavailable the content renders visible immediately.
+ * Default-visible: the hidden state lives in the `reveal-armed` class,
+ * added only when JavaScript runs and an IntersectionObserver exists —
+ * so if the script fails, the observer is missing, or the observer
+ * never fires, the content renders visible instead of stuck hidden.
+ * (The app itself is a client-rendered SPA, so a fully JS-disabled
+ * load renders nothing at all; this fix covers the JS-runs cases and
+ * any future prerendered HTML. Full no-JS rendering would need
+ * prerendering/SSR and is out of scope.)
+ *
+ * Motion budget: transform + opacity only, 300ms entrance (the Design
+ * Taste gate caps reveals at 300ms), stagger in 60ms steps capped at
+ * 300ms. Under `prefers-reduced-motion` the token file's block renders
+ * the final state instantly and nothing stays hidden. When
+ * IntersectionObserver is unavailable the content renders visible
+ * immediately.
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
@@ -33,6 +43,13 @@ export default function Reveal({
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(
     () => typeof IntersectionObserver === 'undefined',
+  );
+  /** Armed only when JavaScript runs and an observer exists — the CSS
+      default is visible, so an unarmed reveal can never stick hidden. */
+  const [armed] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof IntersectionObserver !== 'undefined',
   );
 
   useEffect(() => {
@@ -56,7 +73,7 @@ export default function Reveal({
   return (
     <div
       ref={ref}
-      className={`reveal${variant === 'fade' ? ' reveal-fade' : ''}${visible ? ' reveal-visible' : ''}${className ? ` ${className}` : ''}`}
+      className={`reveal${armed ? ' reveal-armed' : ''}${variant === 'fade' ? ' reveal-fade' : ''}${visible ? ' reveal-visible' : ''}${className ? ` ${className}` : ''}`}
       style={step > 0 ? { transitionDelay: `${step * 60}ms` } : undefined}
     >
       {children}
