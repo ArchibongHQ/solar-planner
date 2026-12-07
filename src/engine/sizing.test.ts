@@ -97,13 +97,17 @@ describe('reference load (plan §1, verified numbers)', () => {
     expect(whyNotSmaller(load, small, 4.1, 0.5, systems)).toMatch(/battery/i);
   });
 
-  it('prices Medium small at ~₦2.60m and Medium at ~₦4.30m', () => {
+  it('prices Medium small at ~₦2.60m and Medium at ~₦4.04m', () => {
     // Totals fell with the 4 Dec 2026 price refresh and the
     // marketplace protection prices: Medium small's itemised BoS is
     // ₦131,695.56 (was ₦196,548.65 under the old 63 A / E-Box
     // defaults) and Medium's is ₦293,695.56 with a priced combiner.
+    // Medium fell again on 7 Dec 2026: the Deriy 14.3 kWh pack
+    // (₦1,978,200, checked that day) replaced the SRNE 10.24 kWh
+    // pack (₦2,247,191.02), restoring the reference 14.3 kWh
+    // battery — equipment ₦4,300,000 → ₦4,040,000.
     expect(equipmentCost(systems[2], priceMap).total).toBe(2600000);
-    expect(equipmentCost(systems[3], priceMap).total).toBe(4300000);
+    expect(equipmentCost(systems[3], priceMap).total).toBe(4040000);
     expect(equipmentCost(systems[0], priceMap).total).toBe(690000);
   });
 });

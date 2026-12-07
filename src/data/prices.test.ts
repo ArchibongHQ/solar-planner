@@ -16,7 +16,8 @@ type PriceEntry = {
 const PRICES = pricesData.prices as PriceEntry[];
 const byId = new Map(PRICES.map((p) => [p.id, p]));
 
-/** Entries added in v3 (4 Dec 2026) — each must carry its date or derivation in the note. */
+/** Entries added in v3 (4 Dec 2026) — each must carry its date or derivation in the note.
+ * deriy-14k is a v3 amendment, added 7 Dec 2026 (its own note carries the date). */
 const NEW_IDS = [
   'jinko-615',
   'longi-620',
@@ -36,14 +37,15 @@ const NEW_IDS = [
   'install-xl',
   'tubular-installer-avg',
   'itel-8k',
+  'deriy-14k',
 ];
 
 describe('prices.json v3 (4 Dec 2026)', () => {
-  it('has 76 entries: the 59 from v2, minus install-built, plus 18 new', () => {
+  it('has 77 entries: the 59 from v2, minus install-built, plus 19 new', () => {
     expect(pricesData.version).toBe(3);
     expect(pricesData.lastChecked).toBe('2026-12-04');
-    expect(PRICES.length).toBe(76);
-    expect(NEW_IDS.length).toBe(18);
+    expect(PRICES.length).toBe(77);
+    expect(NEW_IDS.length).toBe(19);
     for (const id of NEW_IDS) {
       expect(byId.has(id), `${id} is in the file`).toBe(true);
     }

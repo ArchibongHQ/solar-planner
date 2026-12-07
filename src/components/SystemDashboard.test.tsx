@@ -142,7 +142,8 @@ describe('SystemDashboard flow nodes and packages (round 2: A4 + A1)', () => {
       batteryNode?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
     const text = container.textContent ?? '';
-    expect(text).toContain('10.24 kWh');
+    // Deriy 14.3 kWh pack since the 7 Dec 2026 restore (was SRNE 10.24).
+    expect(text).toContain('14.3 kWh');
     expect(text).toContain('usable');
   });
 
