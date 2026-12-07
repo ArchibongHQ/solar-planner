@@ -14,15 +14,16 @@
  * - Motion (Operate allowlist only): 150ms value-change flash,
  *   instant state changes ≤150ms, loading skeleton. No scroll-linked
  *   motion of any kind. No Smooth-Scroll Operator in these tools.
- * - Reduced motion is gentler, not zero (Design Taste v2.0.0 §7):
- *   movement stops, opacity/colour changes may stay, nothing stays
- *   hidden. The old global kill
+ * - Reduced motion (Design Taste v2.0.0 §7, canonical snippet):
+ *   movement stops — every animation/transition duration collapses
+ *   to 0.01ms; nothing stays hidden (reveals render in their final
+ *   state). The old global kill
  *   (`* { transition: none !important; animation: none !important; }`)
  *   is banned by the skill and must never come back.
  * - Netlify badge safe-area: the badge is a fixed 194×64 iframe,
  *   bottom-right (measured 7 Dec 2026). The clean fix is the Netlify
  *   dashboard toggle (Peter's step); until then the footer reserves
- *   88px so the badge never covers content (.planner-footer).
+ *   80px so the badge never covers content (.planner-footer).
  *
  * EV and Homelab adopt this file: copy it, keep the values, adapt
  * only what is tool-specific below the "Tool-specific" line (there is
@@ -116,14 +117,17 @@ textarea {
 
 /* Netlify badge safe-area (code fallback; the dashboard toggle is the
    clean fix and remains Peter's step). The badge is a fixed 194×64
-   iframe, bottom-right — 64px + 24px breathing room = 88px. */
+   iframe, bottom-right — 64px + 16px breathing room = 80px, on the
+   4px spacing grid. */
 .planner-footer {
-  padding-bottom: 88px;
+  padding-bottom: 80px;
 }
 
-/* Reduced motion (Design Taste v2.0.0 §7): gentler, not zero.
-   Movement stops; opacity/colour changes may stay; nothing stays
-   hidden. The reveal renders in its final state instantly. */
+/* Reduced motion (Design Taste v2.0.0 §7, canonical snippet): every
+   duration collapses to 0.01ms so movement stops; the reveal renders
+   in its final state instantly. No transition-property allowlist here
+   — the gate treats any non-none transition-property or any duration
+   above 1ms in this block as movement kept. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -133,9 +137,7 @@ textarea {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
-    transition-duration: 150ms !important;
-    transition-property:
-      opacity, background-color, border-color, color, outline-color !important;
+    transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
   .reveal,
