@@ -821,7 +821,7 @@ export default function App() {
                           key={b}
                           type="button"
                           onClick={() => patch({ budget: b })}
-                          className={`min-h-11 rounded-full border px-2 py-0.5 text-xs font-semibold sm:min-h-10 ${
+                          className={`min-h-11 min-w-11 rounded-full border px-2 py-0.5 text-xs font-semibold sm:min-h-10 ${
                             planner.budget === b
                               ? 'border-accent bg-accent text-on-accent'
                               : 'border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800'

@@ -102,6 +102,18 @@
   background: linear-gradient(to right, transparent, #111827);
 }
 
+/* Tap targets (shared): every text input, select and textarea is at
+   least 44px tall at every width — the 7 Dec 2026 pass-2 probe found
+   85/209 targets under 44px at 390px, mostly 35px selects and inputs.
+   Checkboxes and radios are excluded: their labels carry the tap area
+   (the label wraps the box). Buttons keep their own min-h-11
+   utilities. */
+input:not([type="checkbox"]):not([type="radio"]),
+select,
+textarea {
+  min-height: 44px;
+}
+
 /* Netlify badge safe-area (code fallback; the dashboard toggle is the
    clean fix and remains Peter's step). The badge is a fixed 194×64
    iframe, bottom-right — 64px + 24px breathing room = 88px. */

@@ -223,7 +223,7 @@ export default function ScheduleBuilder(props: Props) {
                   onClick={() => move(i, -1)}
                   disabled={i === 0}
                   aria-label={`Move step ${i + 1} up`}
-                  className="rounded-md border border-stone-300 px-2 py-1 text-sm hover:bg-stone-100 disabled:opacity-30 dark:border-stone-700 dark:hover:bg-stone-800"
+                  className="min-h-11 min-w-11 rounded-md border border-stone-300 px-2 py-1 text-sm hover:bg-stone-100 disabled:opacity-30 dark:border-stone-700 dark:hover:bg-stone-800"
                 >
                   ↑
                 </button>
@@ -232,7 +232,7 @@ export default function ScheduleBuilder(props: Props) {
                   onClick={() => move(i, 1)}
                   disabled={i === schedule.steps.length - 1}
                   aria-label={`Move step ${i + 1} down`}
-                  className="rounded-md border border-stone-300 px-2 py-1 text-sm hover:bg-stone-100 disabled:opacity-30 dark:border-stone-700 dark:hover:bg-stone-800"
+                  className="min-h-11 min-w-11 rounded-md border border-stone-300 px-2 py-1 text-sm hover:bg-stone-100 disabled:opacity-30 dark:border-stone-700 dark:hover:bg-stone-800"
                 >
                   ↓
                 </button>
@@ -335,7 +335,7 @@ export default function ScheduleBuilder(props: Props) {
             type="button"
             onClick={add}
             disabled={!addFirst || addAllowed.length === 0}
-            className="rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40"
+            className="min-h-11 rounded-md bg-accent px-3 py-1.5 text-sm font-semibold text-on-accent hover:bg-accent-hover disabled:opacity-40"
           >
             Add step
           </button>

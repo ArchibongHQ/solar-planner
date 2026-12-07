@@ -152,7 +152,7 @@ export default function HelpButton({
         type="button"
         aria-label={`About ${label}`}
         onClick={() => setOpen(true)}
-        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-stone-300 text-xs font-semibold text-stone-500 hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-2 focus-visible:outline-accent-ink dark:border-stone-600 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-200 dark:focus-visible:outline-accent"
+        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone-300 text-sm font-semibold text-stone-500 hover:bg-stone-100 hover:text-stone-700 focus-visible:outline-2 focus-visible:outline-accent-ink dark:border-stone-600 dark:text-stone-400 dark:hover:bg-stone-800 dark:hover:text-stone-200 dark:focus-visible:outline-accent"
       >
         ?
       </button>
