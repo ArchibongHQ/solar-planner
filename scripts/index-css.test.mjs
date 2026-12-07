@@ -1,6 +1,8 @@
 /**
- * Tests for the one token system in src/index.css
- * (Phase 5 Design Taste pass).
+ * Tests for the one token system in src/tokens.css
+ * (Phase 5 Design Taste pass; moved from index.css in the round-2
+ * rebuild, when the token file became the shared Solar / EV /
+ * Homelab system — index.css now only imports it).
  *
  * These lock the parts a restyle can silently break:
  * - the muted text token passes WCAG AA (4.5:1) on every light
@@ -27,11 +29,11 @@ import { describe, expect, it } from 'vitest';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = join(ROOT, 'src');
-const CSS = readFileSync(join(SRC, 'index.css'), 'utf8');
+const CSS = readFileSync(join(SRC, 'tokens.css'), 'utf8');
 
 function token(name) {
   const m = new RegExp(`--color-${name}:\\s*(#[0-9a-fA-F]{6})`).exec(CSS);
-  if (!m) throw new Error(`token --color-${name} not found in index.css`);
+  if (!m) throw new Error(`token --color-${name} not found in tokens.css`);
   return m[1].toLowerCase();
 }
 
@@ -65,7 +67,7 @@ function componentSources() {
   return out;
 }
 
-describe('token system (index.css)', () => {
+describe('token system (tokens.css)', () => {
   it('muted text passes WCAG AA on page, card and raised surfaces', () => {
     const muted = token('stone-500');
     const page = token('stone-50');
