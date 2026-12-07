@@ -74,7 +74,8 @@ describe('optimizer — reference load', () => {
   });
 
   it('lands the Balanced build between the two named tiers', () => {
-    // Cheaper than Medium (~₦5.38m equipment) and in the gap the fixed
+    // Cheaper than Medium (~₦4.69m installed, Deriy 14.3 kWh battery
+    // since the 7 Dec 2026 restore) and in the gap the fixed
     // tiers cannot reach; dearer than Medium small's equipment cost
     // because install, delivery and VAT are included.
     expect(builds[1].totalCost).toBeGreaterThan(2500000);

@@ -101,7 +101,7 @@ export default function BrandPicker({ selection, onChange, prices, basis }: Prop
         {basis === 'installer' &&
           ' The installer-average basis is on: builds are priced from the generic installer rates, so the brand picks do not change the total until you switch back to branded retail.'}
       </p>
-      <div className="mt-3">
+      <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => onChange({ ...bestValue })}
@@ -115,12 +115,20 @@ export default function BrandPicker({ selection, onChange, prices, basis }: Prop
         <button
           type="button"
           onClick={() => onChange({ ...DEFAULT_BRAND_SELECTION })}
-          className="ml-2 min-h-11 rounded-full border border-stone-300 px-3 py-1.5 text-sm font-semibold hover:bg-stone-100 sm:min-h-10 dark:border-stone-700 dark:hover:bg-stone-800"
+          className="min-h-11 rounded-full border border-stone-300 px-3 py-1.5 text-sm font-semibold hover:bg-stone-100 sm:min-h-10 dark:border-stone-700 dark:hover:bg-stone-800"
         >
           Use recommended
         </button>
       </div>
-      <div className="mt-4 grid gap-4 md:grid-cols-3">
+      {/* Two columns at sm and up: on the Planner tab the picker sits
+          in the narrow left column (~590px), where the old three
+          174px columns wrapped model names mid-token — "Deye SUN- /
+          8K- / SG05LP1-" over 5 lines. Two columns give each class
+          ~270px there and ~460px on the full-width System tab; the
+          third class wraps to a second row. Model names wrap at word
+          boundaries only (break-words), never mid-token; prices stay
+          on one line in their own column. */}
+      <div className="mt-4 grid gap-4 sm:grid-cols-2">
         {CLASSES.map(({ key, label, list }) => {
           const chosen = list.find((b) => b.id === selection[key]);
           return (
@@ -131,22 +139,30 @@ export default function BrandPicker({ selection, onChange, prices, basis }: Prop
                   aria-label={`${label} brand`}
                   value={selection[key]}
                   onChange={(e) => set(key, e.target.value)}
-                  className="w-full min-w-0 rounded-md border border-stone-300 bg-white px-2 py-1.5 dark:border-stone-700 dark:bg-stone-900"
+                  className="min-h-11 w-full min-w-0 rounded-md border border-stone-300 bg-white px-2 py-1.5 dark:border-stone-700 dark:bg-stone-900"
                 >
                   {list.map((b) => (
                     <option key={b.id} value={b.id}>
                       {b.name}
-                      {b.positioning ? ` — ${b.positioning}` : ''}
-                      {b.recommended ? ' (recommended)' : ''}
-                      {b.id === bestValue[key] && b.positioning !== 'best value'
-                        ? ' (best value)'
-                        : ''}
+                      {/* One marker per brand: recommended wins over best
+                          value, so a brand that is both never repeats
+                          "(best value)" (Q1). */}
+                      {b.recommended
+                        ? ' (recommended)'
+                        : b.id === bestValue[key]
+                          ? ' (best value)'
+                          : ''}
                     </option>
                   ))}
                 </select>
               </label>
               {chosen && (
                 <div className="mt-2 space-y-1 text-sm">
+                  {chosen.positioning && (
+                    <p className="text-xs font-semibold text-stone-600 capitalize dark:text-stone-300">
+                      {chosen.positioning}
+                    </p>
+                  )}
                   {chosen.note && (
                     <p className="text-xs text-stone-500 dark:text-stone-400">{chosen.note}</p>
                   )}
@@ -160,7 +176,7 @@ export default function BrandPicker({ selection, onChange, prices, basis }: Prop
                       const price = modelPrice(m, prices);
                       return (
                         <li key={m.name} className="flex justify-between gap-2">
-                          <span className="min-w-0">
+                          <span className="min-w-0 break-words">
                             {m.name}
                             {m.note && (
                               <span className="block text-xs text-stone-500 dark:text-stone-400">

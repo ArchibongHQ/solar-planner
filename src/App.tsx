@@ -41,6 +41,7 @@ import Scenarios, { type Scenario } from './components/Scenarios';
 import HowItWorks from './components/HowItWorks';
 import ScamWatch from './components/ScamWatch';
 import SubmitBuild from './components/SubmitBuild';
+import Privacy from './components/Privacy';
 import {
   APPLIANCES,
   BANDS,
@@ -80,7 +81,7 @@ const PRICE_NUMBERS: Record<string, number> = Object.fromEntries(
 // PriceEntry stock union, so the cast is exact, not a loose one.
 const PRICES: PriceEntry[] = pricesData.prices as unknown as PriceEntry[];
 
-type Tab = 'planner' | 'compare' | 'money' | 'system' | 'dashboard' | 'prices' | 'real-builds' | 'scenarios' | 'how-it-works' | 'scam-watch' | 'submit';
+type Tab = 'planner' | 'compare' | 'money' | 'system' | 'dashboard' | 'prices' | 'real-builds' | 'scenarios' | 'how-it-works' | 'scam-watch' | 'submit' | 'privacy';
 
 /** "Drop the X" suggestions when the load is out of scope or over budget. */
 function dropSuggestions(
@@ -488,7 +489,7 @@ export default function App() {
   const info = stateInfo(planner.state);
   // Navigation, grouped (C1): Plan tools / Learn / Data. The
   // Design Taste pass owns the nav design; the grouping is the
-  // structure, so the tenth tab does not land as an accident.
+  // structure, so the twelfth tab does not land as an accident.
   const tabGroups: { label: string; tabs: { id: Tab; label: string }[] }[] = [
     {
       label: 'Plan tools',
@@ -508,6 +509,7 @@ export default function App() {
         { id: 'how-it-works', label: 'How it works' },
         { id: 'scam-watch', label: 'Scam watch' },
         { id: 'submit', label: 'Submit a build' },
+        { id: 'privacy', label: 'Privacy' },
       ],
     },
     { label: 'Data', tabs: [{ id: 'prices', label: 'Prices' }] },
@@ -518,12 +520,13 @@ export default function App() {
       <header className="border-b border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4">
           <div>
-            <h1 className="flex items-center gap-2 text-2xl font-medium tracking-tight sm:text-3xl">
+            <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
               <span className="sun-disc" aria-hidden="true" />
-              Solar Planner <span className="text-accent-ink dark:text-accent">by ArchibongHQ</span>
+              Solar Planner
             </h1>
             <p className="text-sm text-stone-600 dark:text-stone-400">
-              Pick your appliances and budget, and find the solar design that fits your Nigerian home.
+              by ArchibongHQ — pick your appliances and budget, and find the
+              solar design that fits your Nigerian home.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -588,20 +591,26 @@ export default function App() {
             </button>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-5xl flex-wrap items-start gap-4 px-4 pb-3" aria-label="Sections">
-          {tabGroups.map((g) => (
-            <div key={g.label} className="flex flex-col gap-1">
-              <span className="px-1 text-[11px] font-semibold tracking-wide text-stone-500 uppercase dark:text-stone-400">
-                {g.label}
-              </span>
-              <div className="flex flex-wrap gap-1.5">
+        {/* One scrollable tab row (shared token pattern): all 11 tabs in
+            group order, no wrapping, no group-label stack. Group labels
+            survive as screen-reader group names only; the right-edge
+            fade is the scroll affordance. */}
+        <nav className="relative mx-auto max-w-5xl px-4 pb-3" aria-label="Sections">
+          <div className="planner-tabs">
+            {tabGroups.map((g) => (
+              <div
+                key={g.label}
+                role="group"
+                aria-label={g.label}
+                className="flex flex-none gap-3"
+              >
                 {g.tabs.map((t) => (
                   <button
                     key={t.id}
                     type="button"
                     onClick={() => setTab(t.id)}
                     aria-current={tab === t.id ? 'page' : undefined}
-                    className={`min-h-11 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap sm:min-h-10 ${
+                    className={`min-h-11 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-nowrap ${
                       tab === t.id
                         ? 'bg-accent text-on-accent'
                         : 'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800'
@@ -611,8 +620,9 @@ export default function App() {
                   </button>
                 ))}
               </div>
-            </div>
-          ))}
+            ))}
+          </div>
+          <span aria-hidden="true" className="planner-tabs-fade absolute inset-y-0 right-4 w-4" />
         </nav>
       </header>
 
@@ -738,7 +748,7 @@ export default function App() {
                   </label>
                   <div className="flex flex-col gap-1 text-sm font-medium">
                     What you pay per kWh
-                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tariff band">
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="Tariff band">
                       {BANDS.map((b) => (
                         <button
                           key={b.id}
@@ -773,7 +783,7 @@ export default function App() {
                   </div>
                   <div className="flex flex-col gap-1 text-sm font-medium">
                     When you use most of your power
-                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Usage pattern">
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="Usage pattern">
                       {WHEN_OPTIONS.map((w) => (
                         <button
                           key={w.id}
@@ -791,7 +801,7 @@ export default function App() {
                       ))}
                     </div>
                   </div>
-                  <label className="flex flex-col gap-1 text-sm font-medium">
+                  <label className="flex flex-col gap-2 text-sm font-medium">
                     Your budget
                     <span className="flex items-center gap-1">
                       ₦
@@ -807,13 +817,13 @@ export default function App() {
                         className="w-40 rounded-md border border-stone-300 bg-white px-2 py-1.5 dark:border-stone-700 dark:bg-stone-900"
                       />
                     </span>
-                    <span className="flex gap-1.5">
+                    <span className="flex gap-2">
                       {[1000000, 3000000, 5000000, 10000000].map((b) => (
                         <button
                           key={b}
                           type="button"
                           onClick={() => patch({ budget: b })}
-                          className={`min-h-11 rounded-full border px-2 py-0.5 text-xs font-semibold sm:min-h-10 ${
+                          className={`min-h-11 min-w-11 rounded-full border px-2 py-0.5 text-xs font-semibold sm:min-h-10 ${
                             planner.budget === b
                               ? 'border-accent bg-accent text-on-accent'
                               : 'border-stone-300 hover:bg-stone-100 dark:border-stone-700 dark:hover:bg-stone-800'
@@ -1035,17 +1045,30 @@ export default function App() {
         )}
 
         {tab === 'submit' && <SubmitBuild />}
+
+        {tab === 'privacy' && <Privacy />}
       </main>
 
       <footer className="border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
-        <div className="mx-auto max-w-5xl px-4 py-5 text-sm text-stone-600 dark:text-stone-400">
+        <div className="planner-footer mx-auto max-w-5xl px-4 pt-5 text-sm text-stone-600 dark:text-stone-400">
           <p>
             <strong className="inline-flex items-center gap-1.5 text-stone-900 dark:text-stone-100">
               <span className="sun-disc" aria-hidden="true" />
               Solar Planner by ArchibongHQ
             </strong>{' '}
-            — built by ArchibongHQ. Nothing you enter here is collected,
-            stored or tracked. The sums run on your own device.
+            — built by ArchibongHQ. The sums run on your own device.
+          </p>
+          <p className="mt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setTab('privacy');
+                window.scrollTo({ top: 0 });
+              }}
+              className="min-h-11 rounded-md px-1 underline decoration-stone-400 underline-offset-2 hover:text-stone-900 dark:hover:text-stone-100"
+            >
+              Privacy — nothing you enter here is collected, stored or tracked.
+            </button>
           </p>
           <p className="mt-1">
             Sizing is conservative on purpose and sized for the worst sun month, so the system

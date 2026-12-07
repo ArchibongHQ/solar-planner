@@ -34,6 +34,16 @@ export default function MoneyTab(props: Props) {
   const [pricePerLitre, setPricePerLitre] = useState(1000);
   const [maintenancePerYear, setMaintenancePerYear] = useState(60000);
 
+  // The generator's 10-year cost at today's litre price, and the
+  // ±30% fuel band (C1): petrol prices move, so the honest
+  // comparison is a band, not a point. Maintenance does not scale
+  // with the fuel price.
+  const genYearly = litresPerDay * pricePerLitre * 365 + maintenancePerYear;
+  const genTenYearLow =
+    (litresPerDay * pricePerLitre * 0.7 * 365 + maintenancePerYear) * 10;
+  const genTenYearHigh =
+    (litresPerDay * pricePerLitre * 1.3 * 365 + maintenancePerYear) * 10;
+
   if (load.items.length === 0) {
     return (
       <p className="text-sm text-stone-600 dark:text-stone-400">
@@ -147,6 +157,20 @@ export default function MoneyTab(props: Props) {
             </strong>{' '}
             it.
           </p>
+        )}
+        {/* Don't-buy-yet verdict (C3): when payback is null (solar
+            never pays for itself at this load and tariff) or longer
+            than the panels' 25-year life, say so plainly instead of
+            letting a 30-year payback pass as a good deal. */}
+        {(money.paybackYears == null || money.paybackYears > 25) && (
+          <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 dark:border-red-800 dark:bg-red-950/40">
+            <p className="font-semibold">Don&apos;t buy yet</p>
+            <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
+              {money.paybackYears == null
+                ? 'At this load and tariff, solar costs more than the grid it replaces, so it never pays for itself. Buy it for the power — light when the grid is down — not for the saving.'
+                : `Payback is ${money.paybackYears.toFixed(1)} years — longer than the panels' 25-year life, so the system wears out before it pays for itself. Wait for a bigger load, a cheaper system, or a higher tariff — any of the three shortens the payback.`}
+            </p>
+          </div>
         )}
       </section>
       )}
@@ -294,6 +318,15 @@ export default function MoneyTab(props: Props) {
               saving of about {naira((litresPerDay * pricePerLitre * 365 + maintenancePerYear) * 10 - money.tenYearSolarCost)} against the generator.
             </>
           )}
+        </p>
+        <p className="mt-2 text-sm text-stone-600 dark:text-stone-400">
+          Petrol prices move. If a litre costs 30% less or 30% more than
+          today, the 10-year generator cost is{' '}
+          <strong>{naira(genTenYearLow)}</strong> to{' '}
+          <strong>{naira(genTenYearHigh)}</strong> (today:{' '}
+          <strong>{naira(genYearly * 10)}</strong>). Solar&apos;s cost is fixed
+          the day you buy it — that is the real comparison, not
+          today&apos;s litre price.
         </p>
       </section>
     </div>

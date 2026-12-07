@@ -538,21 +538,21 @@ const HELP: Record<string, HelpContent> = {
   },
   'system:medium': {
     title: 'Medium — one 6 kW inverter',
-    what: 'A 48 V built system: one 6 kW Growatt hybrid inverter, a 10.24 kWh SRNE SE10B lithium battery and eight 650 W panels.',
+    what: 'A 48 V built system: one 6 kW Growatt hybrid inverter, a 14.3 kWh Deriy PowerTower lithium battery and eight 650 W panels.',
     usedFor: 'One air conditioner, the pump and a cooker — the first tier that takes an air conditioner.',
     rationale:
-      '48 V is the line where heavy loads become practical: the inverter carries 6 kW continuous, the battery holds about 8.2 kWh usable, and only one air conditioner runs at once. This is the tier most family homes land on.',
+      '48 V is the line where heavy loads become practical: the inverter carries 6 kW continuous, the battery holds about 11.4 kWh usable, and only one air conditioner runs at once. This is the tier most family homes land on.',
   },
   'system:biglittle': {
     title: 'Big little — one 8 kW inverter',
-    what: 'A 48 V built system: one 8 kW Deye hybrid inverter, two 10.24 kWh SRNE SE10B batteries in parallel (20.48 kWh) and sixteen 650 W panels.',
+    what: 'A 48 V built system: one 8 kW Deye hybrid inverter, two 14.3 kWh Deriy PowerTower batteries in parallel (28.7 kWh) and sixteen 650 W panels.',
     usedFor: 'Two air conditioners, the pump and a cooker — a bigger house with evening cooling.',
     rationale:
       'Two batteries in parallel double the night cover without changing the inverter. Two air conditioners can run at once, but the evening peak still needs staggering the pump and the cooker.',
   },
   'system:large': {
     title: 'Large — two 8 kW inverters',
-    what: 'The largest design in the guide: two 8 kW Deye inverters in parallel (16 kW), four 10.24 kWh SRNE SE10B batteries (40.96 kWh) and thirty-two 650 W panels.',
+    what: 'The largest design in the guide: two 8 kW Deye inverters in parallel (16 kW), four 14.3 kWh Deriy PowerTower batteries (57.3 kWh) and thirty-two 650 W panels.',
     usedFor: 'Most of a house: up to five air conditioners (four at once), plus oven and water heater.',
     rationale:
       'Two inverters in parallel is how the guide gets past a single inverter’s ceiling. It needs about 86 m² of clear roof — check shading and roof strength before buying.',
@@ -806,9 +806,16 @@ const HELP: Record<string, HelpContent> = {
   'part:srne-10k': {
     title: 'SRNE SE10B, 10.24 kWh',
     what: 'A 10.24 kWh SRNE SE10B LiFePO₄ lithium battery, 51.2 V, 200 Ah — a 48 V pack.',
-    usedFor: 'The battery of Medium (one), Big little (two in parallel) and Large (four in parallel), and the big pack the optimizer uses.',
+    usedFor: 'The big pack the optimizer snaps right-sized builds to, in 10.24 kWh units.',
     rationale:
-      'At ₦2,247,191.02 from CDCare it is the cheapest 10 kWh-class battery checked — cheaper per kWh than any 5 kWh pack. One battery model from 10.24 kWh to 40.96 kWh: add packs in parallel instead of redesigning.',
+      'At ₦2,247,191.02 from CDCare it is the cheapest 10 kWh-class battery checked — cheaper per kWh than any 5 kWh pack. The named systems moved to the Deriy 14.3 kWh pack on 7 Dec 2026; the SRNE stays as the right-sized builds’ 10.24 kWh unit.',
+  },
+  'part:deriy-14k': {
+    title: 'Deriy PowerTower, 14.3 kWh',
+    what: 'A 14.3 kWh Deriy PowerTower LiFePO₄ lithium battery, 51.2 V, 280 Ah (CALB cells) — a 48 V pack.',
+    usedFor: 'The battery of Medium (one), Big little (two in parallel) and Large (four in parallel).',
+    rationale:
+      'At ₦1,978,200 from Dan-EL Energy (checked 7 Dec 2026) it is cheaper than the SRNE 10.24 kWh pack it replaces, for 40% more energy — about ₦138,000 per kWh. The official distributor lists 14.3 kWh packs at ₦2,450,000–₦3,150,000, so confirm stock and price before you buy. One battery model from 14.3 kWh to 57.3 kWh: add packs in parallel instead of redesigning.',
   },
   'part:firman-10k': {
     title: 'FIRMAN 10 kWh, 51.2 V',

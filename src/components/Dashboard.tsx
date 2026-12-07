@@ -107,11 +107,6 @@ function FlowStrip({
                 opacity={
                   (i === 0 && solarOn) || (i === 1 && battOn) || (i === 2 && loadOn) ? 1 : 0.25
                 }
-                className={
-                  (i === 0 && solarOn) || (i === 1 && battOn) || (i === 2 && loadOn)
-                    ? 'flow-line'
-                    : undefined
-                }
               />
             )}
             <rect x={n.x} y="25" width="82" height="60" rx="10" fill="var(--flow-node-bg, #ffffff)" stroke={n.color} strokeWidth="2" />

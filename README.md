@@ -8,6 +8,10 @@ Built by **ArchibongHQ**. No account, no tracking,
 no backend: every sum runs on your own device, and your entries are never
 collected or stored.
 
+**Freshness:** prices checked **4 December 2026** (one entry — the Deriy
+14.3 kWh battery pack — checked **7 December 2026**); appliance library
+**69 items**; 13 real builds on file.
+
 ## Run it
 
 ```bash
@@ -96,11 +100,14 @@ this file would trip the grep itself.)
 - **Help everywhere** — every appliance, system, part and dashboard component has a small “?” button next to its name. Clicking it opens a pop-up with what the product is, what it is used for, and the rationale for it (why it is in the plan / why this one was chosen). Content lives in `src/lib/help.ts`; a coverage test asserts every item id has all three parts.
 - **Planner** — state (36 + FCT, worst-month sun hours, editable), tariff
   band (A–D) or your own ₦/kWh, day/night usage, budget, and an appliance
-  picker with quantity and hours steppers. 65 appliances in the library,
+  picker with quantity and hours steppers. 69 appliances in the library,
   including non-inverter air conditioners and the everyday loads of a
   Lagos family home (rice cooker, steam iron, rechargeable fan, game
   console, UPS pass-through and more), plus a custom-appliance builder
-  (motors count a 3× start-up surge).
+  (motors count a 3× start-up surge). A brand picker (inverter, battery,
+  panels) reprices the right-sized builds from the brands' real prices —
+  recommended and best-value defaults included, unpriced brands left out
+  of the total, never ₦0.
 - **Verdict card** — the smallest named system that covers the load, cost
   against budget, peak / surge / kWh, a "you need vs it has" table, and
   "why not the smaller one" reasons, plus drop-one-appliance suggestions
@@ -129,14 +136,32 @@ this file would trip the grep itself.)
 - **Money** — grid cost, monthly savings, payback years, a 10-year
   cost-of-ownership table (tariffs rising 10% a year, panels losing 0.5%
   of output a year, battery replacement in year 9), and load-shifting tips
-  ("run it in the daytime and the battery can be X kWh smaller").
+  ("run it in the daytime and the battery can be X kWh smaller"). The
+  generator comparison shows the 10-year generator cost as a ±30% fuel
+  band, not a point — and when payback is longer than the panels' 25-year
+  life (or never), the tab says "Don't buy yet" plainly, with the reason.
 - **System dashboards** — parts with prices and sources, an energy-flow
-  diagram, sizing checks against your load, roof area, settings, and an
+  diagram (tap any part to see what it does in this system), sizing checks
+  against your load, roof area, settings, "Packages at a glance" (every
+  named system with its documented parts and installed cost), and an
   install checklist. Kit clipping is stated plainly (a 650 W panel on a
   500 W input leaves 150 W on the table).
 - **Prices** — the full reference price table with source, range, stock
   and last-checked date, plus all 38 solar generator levels, smallest
   to largest, with capacity, output, price, stock and source link.
+- **Real Builds** — 13 real Nigerian builds with their parts, what they
+  paid, photos, and the safety flags the research audit raised (a 12 V
+  bank at 2 kVA, used panels with no age data) — load any build into the
+  planner to price it yourself.
+- **Scenarios** — named household situations (a 2-bedroom flat, a
+  4-bedroom house, a shop) with their appliance sets, one click to load.
+- **Scam watch** — real overcharge stories with sources, the red flags to
+  check before you pay, and a quote-check tool: type any installer quote
+  and see it against the planner's priced estimate for the same system.
+- **Submit a build** — add your own build to the collection (it builds a
+  message from what you wrote; nothing is sent until you send it).
+- **Privacy** — the page behind the footer's promise: no account, no
+  analytics, nothing collected or stored.
 - **Share** — copy a link (the URL carries the whole plan), share on
   WhatsApp, or download a standalone HTML report.
 - **Dashboard** — a simulated live day on the system the planner picked:
@@ -192,7 +217,12 @@ year. The rules:
 
 The optimizer sizes the exact system and snaps it to real parts: 650 W
 panels, 5.12 kWh and 10.24 kWh lithium batteries (cheapest mix that covers
-the need), and 6 / 8 kW inverters on the 48 V ladder. The 3.3 kW SRNE
+the need), and 6 / 8 kW inverters on the 48 V ladder. The named systems use
+Deriy 14.3 kWh packs instead — Medium one (14.3 kWh), Big little two
+(28.7 kWh), Large four (57.3 kWh) — restored 7 December 2026 after the
+pack was verified stocked in Nigeria (Dan-EL Energy, ₦1,978,200); the
+SRNE 10.24 kWh pack stays on file and the right-sized builds still snap
+to 10.24 kWh packs. The 3.3 kW SRNE
 hybrid is a 24 V unit, so it only appears in the 24 V Medium-small tier
 (SRNE 3.3 kW + 25.6 V battery) — never in a 48 V build. Lean is the
 cheapest fit, Balanced adds 15% headroom, Comfort holds two nights of
@@ -223,7 +253,10 @@ The engine is pure functions in `src/engine/sizing.ts` and
 A reference, not a quote. Figures come from public online listings in
 Nigeria, checked **4 December 2026** — Fouani and CDCare (cdcare.app;
 www.cdcare-ng.com has no store) for equipment, Jumia, Konga and Jiji for
-protection parts — and may not match what the market charges today. A
+protection parts — and may not match what the market charges today. One
+entry is newer: the Deriy PowerTower 14.3 kWh pack, checked **7 December
+2026** at Dan-EL Energy (₦1,978,200; the official distributor lists 14.3
+kWh packs at ₦2,450,000–₦3,150,000). A
 listing doesn't mean the part is in stock. Parts with no stocked price
 are shown unpriced, never charged; ultra-cheap "DC" breakers are flagged
 as relabel risk and never the recommended price. Do your own checks on
@@ -234,12 +267,36 @@ in the app.
 
 ## Data
 
-All data lives in `src/data/` as JSON: `appliances.json` (65 items),
-`systems.json` (6 named tiers + out-of-scope), `prices.json`,
+All data lives in `src/data/` as JSON: `appliances.json` (69 items),
+`systems.json` (6 named tiers + out-of-scope), `prices.json` (77 entries),
+`brands.json` (inverter / battery / panel brands for the brand picker),
+`builds.json` (13 real builds with photos under `public/builds/`),
+`scenarios.json` (named household scenarios),
 `generators.json` (38 solar generator levels, smallest to largest),
 `panel.json` (the 650 W panel's Voc / Isc), `states.json` (worst-month
 and yearly sun hours — indicative, from NASA POWER climatology, editable
 in the app), `tariffs.json` (NERC July 2025, Abuja DisCo).
+
+## Changelog
+
+- **7 December 2026 — design rebuild, round 2.** One shared token
+  system (`src/tokens.css`, house amber #FFB800); light-mode muted text
+  darkened to pass WCAG AA on every surface; the dead flow-line
+  animation removed; the mobile nav collapsed to one scrollable tab
+  row; brand price lists rebuilt as two columns; the results parts
+  table stacks on mobile; every tap target raised to 44px; the System
+  flow diagram made clickable with a detail panel, plus "Packages at a
+  glance"; the Money tab gained the fuel ±30% band and the "Don't buy
+  yet" verdict; the install-tier cut point hedged in How it works; a
+  Privacy page behind the footer's promise; the 13 Real Builds photos
+  restored to the repo (they were referenced but never committed).
+- **7 December 2026 — battery restore (G1).** The named systems'
+  reference capacities are back: Medium 14.3 kWh, Big little 28.7 kWh,
+  Large 57.3 kWh, on Deriy PowerTower 14.3 kWh packs (Dan-EL Energy,
+  ₦1,978,200, checked that day). The 4 Dec 2026 check had cut them to
+  SRNE 10.24 kWh packs (10.24 / 20.48 / 40.96 kWh) with no recorded
+  decision; the Deriy pack is stocked in Nigeria, so the cut is
+  reversed. Medium equipment ₦4,300,000 → ₦4,040,000.
 
 ## License
 

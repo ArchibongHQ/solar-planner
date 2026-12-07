@@ -449,8 +449,13 @@ describe('Phase 3 — brand picker flows into the builds', () => {
       root?.render(<App />);
     });
     const text = container.textContent ?? '';
-    expect(text).toContain('Plan tools');
-    expect(text).toContain('Learn');
+    // Group labels are screen-reader group names now, not visible text:
+    // the nav is one scrollable row (round-2 rebuild), so the labels
+    // live on role="group" aria-labels instead of visible headings.
+    const groups = Array.from(
+      container.querySelectorAll('nav [role="group"]'),
+    ).map((g) => g.getAttribute('aria-label'));
+    expect(groups).toEqual(['Plan tools', 'Learn', 'Data']);
     expect(text).toContain('Real Builds');
     expect(text).toContain('Scenarios');
     expect(text).toContain('How it works');
@@ -466,6 +471,23 @@ describe('Phase 3 — brand picker flows into the builds', () => {
       await new Promise((r) => setTimeout(r, 100));
     });
     expect(container.textContent).toContain('13 real Nigerian builds');
+  });
+
+  it('opens the Privacy page from the footer link (G5)', async () => {
+    root = createRoot(container);
+    await act(async () => {
+      root?.render(<App />);
+    });
+    const privacyLink = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.startsWith('Privacy —'),
+    );
+    expect(privacyLink).toBeDefined();
+    await act(async () => {
+      privacyLink?.click();
+    });
+    const text = container.textContent ?? '';
+    expect(text).toContain('What is collected');
+    expect(text).toContain('no analytics');
   });
 
   it('applies a scenario with its stated hours, not the catalogue hours (F2)', async () => {

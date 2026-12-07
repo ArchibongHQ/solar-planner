@@ -125,20 +125,25 @@ describe('BrandPicker', () => {
       // get the suffix on top of it ("Jinko — best value
       // (recommended) (best value)"), which made the panels select
       // 359 px of min-content and pushed the Planner 19 px past a
-      // 390 px viewport.
+      // 390 px viewport. Round 2 drops the positioning from the
+      // option text entirely — it is shown as a note under the
+      // select instead — so no option can repeat it.
       const hits = (o.textContent ?? '').match(/\(best value\)/g) ?? [];
       expect(hits.length).toBeLessThanOrEqual(1);
+      expect(o.textContent).not.toContain(' — ');
     }
     const panelSelect = c.querySelector(
       'select[aria-label="Solar panels brand"]',
     ) as HTMLSelectElement;
     const jinko = [...panelSelect.options].find((o) => o.value === 'jinko')!;
-    expect(jinko.text).toBe('Jinko — best value (recommended)');
+    expect(jinko.text).toBe('Jinko (recommended)');
     const invSelect = c.querySelector(
       'select[aria-label="Inverter brand"]',
     ) as HTMLSelectElement;
     const growatt = [...invSelect.options].find((o) => o.value === 'growatt')!;
-    expect(growatt.text).toBe('Growatt — best value');
+    expect(growatt.text).toBe('Growatt (best value)');
+    // The positioning survives as the note line under the select.
+    expect(c.textContent).toContain('best value');
   });
 
   it('lets the picker grid shrink below the option-text width (Q1)', () => {

@@ -1,52 +1,22 @@
-@import "tailwindcss";
+@import "./tokens.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
-@theme {
-  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-
-  /* Neutrals — the ink ramp (Design Taste house ramp).
-     The app already speaks `stone-*` everywhere; the stone scale is
-     remapped here so every surface retints from this one place.
-     Light: page #F5F7FA, card #FFFFFF, raised #ECEFF4.
-     Dark: page #0B1120, card #111827, raised #1A2233 / #232F45.
-     Muted #626B7C (not #6B7487): the old value was 4.37:1 on the
-     page background and 4.07:1 on raised #ECEFF4 — below WCAG AA.
-     #626B7C is 5.00:1 on the page, 4.66:1 raised, 5.37:1 on white. */
-  --color-stone-50: #f5f7fa;
-  --color-stone-100: #eceff4;
-  --color-stone-200: #d9dee8;
-  --color-stone-300: #b9c1d0;
-  --color-stone-400: #8a94a8;
-  --color-stone-500: #626b7c;
-  --color-stone-600: #4b5565;
-  --color-stone-700: #232f45;
-  --color-stone-800: #1a2233;
-  --color-stone-900: #111827;
-  --color-stone-950: #0b1120;
-
-  /* Accent — amber #FFB800 (house accent, from the World: noon sun).
-     Fills take dark text (#1A1400); thin lines and small text on light
-     take the darkened #8A6100; on dark, #FFB800 text is used directly. */
-  --color-accent: #ffb800;
-  --color-accent-hover: #e5a800;
-  --color-on-accent: #1a1400;
-  --color-accent-ink: #8a6100;
-}
-
 :root {
-  /* Chart + flow-diagram colours, light theme. Dark overrides below. */
+  /* Chart + flow-diagram colours, light theme. Dark overrides below.
+     Muted #5A6272: the old #6B7487 was 4.69:1 on white but 4.37:1 on
+     the stone-50 surface the System flow diagram sits on — below WCAG
+     AA. #5A6272 is 6.13:1 on white and 5.71:1 on stone-50. */
   --chart-solar: #b45309; /* amber-700: a 2px line in #FFB800 on white fails 3:1 */
   --chart-load: #111827;
   --chart-battery: #059669;
   --chart-ac: #2563eb;
-  --chart-muted: #6b7487;
+  --chart-muted: #5a6272;
   --chart-now: #111827;
   --flow-node-bg: #ffffff;
   --flow-node-text: #111827;
   --flow-node-sub: #4b5565;
-  --flow-line: #6b7487;
+  --flow-line: #5a6272;
 }
 
 .dark {
@@ -88,13 +58,14 @@ body {
 }
 
 /* The signature: the sun disc. A small amber disc, used in the
-   wordmark (header + footer) and nowhere else. */
+   wordmark (header + footer) and nowhere else. 6px radius on the
+   12px disc is a perfect circle, inside the 4–20 radius band. */
 .sun-disc {
   display: inline-block;
   width: 12px;
   height: 12px;
   flex: none;
-  border-radius: 9999px;
+  border-radius: 6px;
   background: var(--color-accent);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--color-accent) 35%, transparent);
 }
@@ -123,50 +94,50 @@ input[type="range"] {
   accent-color: var(--color-accent);
 }
 
-/* Energy-flow lines: a slow dash drift while the flow is live.
-   Justified motion (it says the energy is moving now); gated behind
-   reduced-motion and fine pointers like everything else. */
-@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .flow-line {
-    stroke-dasharray: 6 6;
-    animation: dashmove 1s linear infinite;
-  }
-}
-@keyframes dashmove {
-  to {
-    stroke-dashoffset: -12;
-  }
-}
+/* Energy-flow lines are static. A `dashmove` animation used to live
+   here, gated behind hover + fine-pointer + no-preference — but the
+   7 Dec 2026 pass-2 live probe found zero elements animating with it
+   at rest or during play, so the dead code was removed (round 2) rather
+   than revived: Operate mode forbids adding motion to "fix" it. The
+   live state is already communicated by line opacity (1 live / 0.25
+   idle) + the ticking values + the 150ms flash. */
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition: none !important;
-    animation: none !important;
-    scroll-behavior: auto !important;
-  }
-  html {
-    scroll-behavior: auto;
-  }
+/* Flow-diagram nodes are buttons: the focus ring must be visible on
+   the SVG group, like on every other control. */
+.flow-node:focus-visible {
+  outline: 2px solid var(--color-accent-ink);
+  outline-offset: 2px;
+}
+.dark .flow-node:focus-visible {
+  outline-color: var(--color-accent);
 }
 
 /* Scroll reveal for Read pages only (Real Builds, How it works, Scam
-   watch, Scenarios). A stepped entrance: opacity + translateY, 500ms,
+   watch, Scenarios). A stepped entrance: opacity + translateY, 300ms,
    stagger via inline transition-delay. Operate surfaces never use it.
-   Under reduced motion the block above kills the transition, so the
-   class change applies instantly and nothing stays hidden. */
+   Default-visible: the hidden state is added by JavaScript only when
+   it runs (`.reveal-armed` in Reveal.tsx), so content is never stuck
+   hidden when the script fails or the observer never fires. Under
+   reduced motion the token file's block renders the final state
+   instantly and nothing stays hidden. */
 .reveal {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 300ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal.reveal-armed {
   opacity: 0;
   transform: translateY(16px);
-  transition:
-    opacity 500ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .reveal-fade {
   transform: none;
 }
-.reveal-visible {
+.reveal-fade.reveal-armed {
+  transform: none;
+}
+.reveal.reveal-armed.reveal-visible {
   opacity: 1;
   transform: none;
 }

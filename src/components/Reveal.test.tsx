@@ -75,11 +75,19 @@ describe('Reveal', () => {
   it('starts hidden and reveals on intersection, then disconnects', () => {
     const observer = stubObserver();
     const el = renderReveal();
+    expect(el.className).toContain('reveal-armed');
     expect(el.className).not.toContain('reveal-visible');
     expect(observer.observe).toHaveBeenCalledTimes(1);
     observer.fire(true);
     expect(el.className).toContain('reveal-visible');
     expect(observer.disconnect).toHaveBeenCalled();
+  });
+
+  it('is armed only when JavaScript runs with an observer — never stuck hidden without one', () => {
+    const el = renderReveal();
+    expect(typeof IntersectionObserver).toBe('undefined');
+    expect(el.className).not.toContain('reveal-armed');
+    expect(el.className).toContain('reveal-visible');
   });
 
   it('stays hidden when the observer reports no intersection', () => {

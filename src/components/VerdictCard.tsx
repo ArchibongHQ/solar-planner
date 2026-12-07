@@ -166,8 +166,45 @@ export default function VerdictCard(props: Props) {
             </p>
           </div>
 
-          {/* You need vs it has */}
-          <table className="mt-4 w-full text-sm">
+          {/* You need vs it has — one table for sm and up, stacked rows
+              below sm (S3: the three-column table ran cramped on
+              mobile, values running together with no breathing room). */}
+          <div className="mt-4 space-y-2 sm:hidden">
+            {[
+              {
+                label: 'Inverter',
+                helpId: 'comp:inverter',
+                need: `${up1(peakForSystem(load, verdict.acAtOnce) / 800)} kW`,
+                has: `${verdict.inverterKw} kW`,
+              },
+              {
+                label: 'Lithium battery',
+                helpId: 'comp:battery',
+                need: `${up1(need.batteryKwh)} kWh`,
+                has: `${verdict.batteryKwh} kWh`,
+              },
+              {
+                label: 'Solar panels',
+                helpId: 'comp:panels',
+                need: `${up1(need.pvKwp)} kWp`,
+                has: `${verdict.pvKwp} kWp`,
+              },
+            ].map((r) => (
+              <div
+                key={r.label}
+                className="border-t border-stone-200 pt-2 text-sm first:border-t-0 first:pt-0 dark:border-stone-800"
+              >
+                <span className="inline-flex items-center gap-1.5 font-medium">
+                  {r.label}
+                  <HelpButton helpId={r.helpId} label={r.label} />
+                </span>
+                <p className="mt-0.5 font-mono">
+                  You need {r.need} · {verdict.name} has {r.has}
+                </p>
+              </div>
+            ))}
+          </div>
+          <table className="mt-4 hidden w-full text-sm sm:table">
             <thead>
               <tr className="text-left text-xs text-stone-500 uppercase dark:text-stone-400">
                 <th className="py-1 font-medium">Part</th>
@@ -241,7 +278,7 @@ export default function VerdictCard(props: Props) {
           <button
             type="button"
             onClick={() => onOpenSystem(verdict.id)}
-            className="mt-4 w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
+            className="mt-4 min-h-11 w-full rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent hover:bg-accent-hover"
           >
             Open the {verdict.name} dashboard →
           </button>
