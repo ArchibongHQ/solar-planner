@@ -602,7 +602,7 @@ export default function App() {
                 key={g.label}
                 role="group"
                 aria-label={g.label}
-                className="flex flex-none gap-1.5"
+                className="flex flex-none gap-2"
               >
                 {g.tabs.map((t) => (
                   <button
@@ -748,7 +748,7 @@ export default function App() {
                   </label>
                   <div className="flex flex-col gap-1 text-sm font-medium">
                     What you pay per kWh
-                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Tariff band">
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="Tariff band">
                       {BANDS.map((b) => (
                         <button
                           key={b.id}
@@ -783,7 +783,7 @@ export default function App() {
                   </div>
                   <div className="flex flex-col gap-1 text-sm font-medium">
                     When you use most of your power
-                    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Usage pattern">
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="Usage pattern">
                       {WHEN_OPTIONS.map((w) => (
                         <button
                           key={w.id}
@@ -801,7 +801,7 @@ export default function App() {
                       ))}
                     </div>
                   </div>
-                  <label className="flex flex-col gap-1 text-sm font-medium">
+                  <label className="flex flex-col gap-2 text-sm font-medium">
                     Your budget
                     <span className="flex items-center gap-1">
                       ₦
@@ -817,7 +817,7 @@ export default function App() {
                         className="w-40 rounded-md border border-stone-300 bg-white px-2 py-1.5 dark:border-stone-700 dark:bg-stone-900"
                       />
                     </span>
-                    <span className="flex gap-1.5">
+                    <span className="flex gap-2">
                       {[1000000, 3000000, 5000000, 10000000].map((b) => (
                         <button
                           key={b}

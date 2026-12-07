@@ -101,7 +101,7 @@ export default function BrandPicker({ selection, onChange, prices, basis }: Prop
         {basis === 'installer' &&
           ' The installer-average basis is on: builds are priced from the generic installer rates, so the brand picks do not change the total until you switch back to branded retail.'}
       </p>
-      <div className="mt-3">
+      <div className="mt-3 flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => onChange({ ...bestValue })}
@@ -115,7 +115,7 @@ export default function BrandPicker({ selection, onChange, prices, basis }: Prop
         <button
           type="button"
           onClick={() => onChange({ ...DEFAULT_BRAND_SELECTION })}
-          className="ml-2 min-h-11 rounded-full border border-stone-300 px-3 py-1.5 text-sm font-semibold hover:bg-stone-100 sm:min-h-10 dark:border-stone-700 dark:hover:bg-stone-800"
+          className="min-h-11 rounded-full border border-stone-300 px-3 py-1.5 text-sm font-semibold hover:bg-stone-100 sm:min-h-10 dark:border-stone-700 dark:hover:bg-stone-800"
         >
           Use recommended
         </button>
