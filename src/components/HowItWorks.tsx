@@ -38,7 +38,7 @@ const STEPS: { title: string; body: string }[] = [
   },
   {
     title: '5. Protection, install, delivery, VAT',
-    body: 'Every build is itemised: protection and cabling lines, tiered installation labour (₦200,000 up to 3.5 kVA, ₦300,000 for 3.5–7.5 kVA, ₦400,000 above 7.5 kVA), delivery and 7.5% VAT on the parts. Nothing is a lump sum you cannot see into.',
+    body: 'Every build is itemised: protection and cabling lines, tiered installation labour (₦200,000 up to 3.5 kVA, ₦300,000 for 3.5–7.5 kVA, ₦400,000 above 7.5 kVA), delivery and 7.5% VAT on the parts. The 7.5 kVA boundary is a chosen cut point, not an observed one — an installer may charge differently for a system near it, so treat the labour line as an estimate and confirm it in the written quote. Nothing is a lump sum you cannot see into.',
   },
   {
     title: '6. The verdict, then the money',
