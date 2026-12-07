@@ -128,6 +128,11 @@ export default function QuoteCheckTool({ prices }: { prices: PriceMap }) {
           </span>
         </div>
       </div>
+      <p className="text-sm text-stone-600 dark:text-stone-400">
+        A kVA figure on its own means nothing — the battery (kWh) is what
+        carries the night. If a quote gives you only the inverter size,
+        ask for the battery before you compare.
+      </p>
       <p className="text-xs text-stone-500 dark:text-stone-400">
         Branded-retail estimates price the inverter as Deye and the battery as Pylontech — the
         recommended defaults. The installer-average basis uses the generic rates instead.
