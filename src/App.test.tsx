@@ -473,6 +473,23 @@ describe('Phase 3 — brand picker flows into the builds', () => {
     expect(container.textContent).toContain('13 real Nigerian builds');
   });
 
+  it('opens the Privacy page from the footer link (G5)', async () => {
+    root = createRoot(container);
+    await act(async () => {
+      root?.render(<App />);
+    });
+    const privacyLink = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent?.startsWith('Privacy —'),
+    );
+    expect(privacyLink).toBeDefined();
+    await act(async () => {
+      privacyLink?.click();
+    });
+    const text = container.textContent ?? '';
+    expect(text).toContain('What is collected');
+    expect(text).toContain('no analytics');
+  });
+
   it('applies a scenario with its stated hours, not the catalogue hours (F2)', async () => {
     root = createRoot(container);
     await act(async () => {

@@ -41,6 +41,7 @@ import Scenarios, { type Scenario } from './components/Scenarios';
 import HowItWorks from './components/HowItWorks';
 import ScamWatch from './components/ScamWatch';
 import SubmitBuild from './components/SubmitBuild';
+import Privacy from './components/Privacy';
 import {
   APPLIANCES,
   BANDS,
@@ -80,7 +81,7 @@ const PRICE_NUMBERS: Record<string, number> = Object.fromEntries(
 // PriceEntry stock union, so the cast is exact, not a loose one.
 const PRICES: PriceEntry[] = pricesData.prices as unknown as PriceEntry[];
 
-type Tab = 'planner' | 'compare' | 'money' | 'system' | 'dashboard' | 'prices' | 'real-builds' | 'scenarios' | 'how-it-works' | 'scam-watch' | 'submit';
+type Tab = 'planner' | 'compare' | 'money' | 'system' | 'dashboard' | 'prices' | 'real-builds' | 'scenarios' | 'how-it-works' | 'scam-watch' | 'submit' | 'privacy';
 
 /** "Drop the X" suggestions when the load is out of scope or over budget. */
 function dropSuggestions(
@@ -488,7 +489,7 @@ export default function App() {
   const info = stateInfo(planner.state);
   // Navigation, grouped (C1): Plan tools / Learn / Data. The
   // Design Taste pass owns the nav design; the grouping is the
-  // structure, so the tenth tab does not land as an accident.
+  // structure, so the twelfth tab does not land as an accident.
   const tabGroups: { label: string; tabs: { id: Tab; label: string }[] }[] = [
     {
       label: 'Plan tools',
@@ -508,6 +509,7 @@ export default function App() {
         { id: 'how-it-works', label: 'How it works' },
         { id: 'scam-watch', label: 'Scam watch' },
         { id: 'submit', label: 'Submit a build' },
+        { id: 'privacy', label: 'Privacy' },
       ],
     },
     { label: 'Data', tabs: [{ id: 'prices', label: 'Prices' }] },
@@ -1043,6 +1045,8 @@ export default function App() {
         )}
 
         {tab === 'submit' && <SubmitBuild />}
+
+        {tab === 'privacy' && <Privacy />}
       </main>
 
       <footer className="border-t border-stone-200 bg-white dark:border-stone-800 dark:bg-stone-900">
@@ -1052,8 +1056,19 @@ export default function App() {
               <span className="sun-disc" aria-hidden="true" />
               Solar Planner by ArchibongHQ
             </strong>{' '}
-            — built by ArchibongHQ. Nothing you enter here is collected,
-            stored or tracked. The sums run on your own device.
+            — built by ArchibongHQ. The sums run on your own device.
+          </p>
+          <p className="mt-1">
+            <button
+              type="button"
+              onClick={() => {
+                setTab('privacy');
+                window.scrollTo({ top: 0 });
+              }}
+              className="min-h-11 rounded-md px-1 underline decoration-stone-400 underline-offset-2 hover:text-stone-900 dark:hover:text-stone-100"
+            >
+              Privacy — nothing you enter here is collected, stored or tracked.
+            </button>
           </p>
           <p className="mt-1">
             Sizing is conservative on purpose and sized for the worst sun month, so the system
