@@ -602,7 +602,7 @@ export default function App() {
                 key={g.label}
                 role="group"
                 aria-label={g.label}
-                className="flex flex-none gap-2"
+                className="flex flex-none gap-3"
               >
                 {g.tabs.map((t) => (
                   <button
