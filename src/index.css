@@ -101,6 +101,16 @@ input[type="range"] {
    live state is already communicated by line opacity (1 live / 0.25
    idle) + the ticking values + the 150ms flash. */
 
+/* Flow-diagram nodes are buttons: the focus ring must be visible on
+   the SVG group, like on every other control. */
+.flow-node:focus-visible {
+  outline: 2px solid var(--color-accent-ink);
+  outline-offset: 2px;
+}
+.dark .flow-node:focus-visible {
+  outline-color: var(--color-accent);
+}
+
 /* Scroll reveal for Read pages only (Real Builds, How it works, Scam
    watch, Scenarios). A stepped entrance: opacity + translateY, 300ms,
    stagger via inline transition-delay. Operate surfaces never use it.

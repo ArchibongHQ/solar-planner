@@ -75,6 +75,98 @@ function acHeavyLoad(): ApplianceSelection[] {
   return [ac, cooker, heater, iron];
 }
 
+describe('SystemDashboard flow nodes and packages (round 2: A4 + A1)', () => {
+  let root: Root | null = null;
+  let container: HTMLDivElement;
+
+  beforeEach(() => {
+    container = document.createElement('div');
+    document.body.appendChild(container);
+    root = createRoot(container);
+  });
+
+  afterEach(() => {
+    act(() => {
+      root?.unmount();
+    });
+    root = null;
+    container.remove();
+    document.body.innerHTML = '';
+  });
+
+  async function renderDashboard(
+    system: SystemSpec,
+    onSelectSystem: (id: string) => void = () => {},
+  ) {
+    const load = calcLoad([]);
+    const bosInput: BosInput = {
+      kind: system.kind === 'built' ? 'built' : 'kit',
+      panels: system.panels,
+      batteryKwh: system.batteryKwh,
+      batteryVoltageV: system.batteryVoltageV ?? null,
+      inverterKw: system.inverterKw,
+      continuousW: system.continuousW,
+    };
+    const priceNumbers: Record<string, number> = Object.fromEntries(
+      Object.entries(PRICE_MAP).map(([k, v]) => [k, v.price]),
+    );
+    await act(async () => {
+      root?.render(
+        <SystemDashboard
+          system={system}
+          systems={SYSTEMS}
+          load={load}
+          sunHours={4.1}
+          nightShare={0.5}
+          prices={PRICE_MAP}
+          installed={installedCost(system, PRICE_MAP)}
+          bosChoice={{
+            mode: recommendBosMode(bosInput, priceNumbers).mode,
+            selection: {},
+          }}
+          onBosChange={() => {}}
+          onSelectSystem={onSelectSystem}
+        />,
+      );
+    });
+  }
+
+  it('clicking a flow node opens its detail panel with this system\'s part', async () => {
+    const medium = SYSTEMS.find((s) => s.id === 'medium')!;
+    await renderDashboard(medium);
+    const batteryNode = container.querySelector(
+      'g[role="button"][aria-label^="Battery:"]',
+    ) as SVGGElement | null;
+    expect(batteryNode).not.toBeNull();
+    await act(async () => {
+      batteryNode?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    const text = container.textContent ?? '';
+    expect(text).toContain('10.24 kWh');
+    expect(text).toContain('usable');
+  });
+
+  it('lists every named system with its installed cost and a View button', async () => {
+    const medium = SYSTEMS.find((s) => s.id === 'medium')!;
+    const seen: string[] = [];
+    await renderDashboard(medium, (id) => seen.push(id));
+    const text = container.textContent ?? '';
+    expect(text).toContain('Packages at a glance');
+    for (const s of SYSTEMS.filter((x) => x.kind !== 'scope')) {
+      expect(text).toContain(s.name);
+    }
+    expect(text).toContain('Larger — above 16 kW');
+    const viewSmall = Array.from(container.querySelectorAll('button')).find(
+      (b) => b.textContent === 'View Small',
+    );
+    expect(viewSmall).toBeDefined();
+    await act(async () => {
+      viewSmall?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    });
+    expect(seen).toEqual(['small']);
+  });
+});
+
 describe('SystemDashboard agrees with the verdict (finding 5)', () => {
   let root: Root | null = null;
   let container: HTMLDivElement;
