@@ -70,7 +70,7 @@ Then open the local address Vite prints. No key, account or payment is needed.
 - Run entirely in the browser with no account and no backend, so a household's entries stay on its own device and a plan can be shared as a link.
 - Say "Don't buy yet" when the payback maths says so, instead of always recommending a purchase.
 
-**Outcome.** Version 1.0.0 is released. The planner covers 69 appliances, 38 generator levels, 13 real builds and a 77-entry sourced price table checked in December 2026. No user or download numbers are claimed; none are collected.
+**Outcome.** The package version is 1.0.0; the latest GitHub release is linked by the badge above. The planner covers 69 appliances, 38 generator levels, 13 real builds and a 77-entry sourced price table checked in December 2026. No user or download numbers are claimed; none are collected.
 
 ## Workflow
 
