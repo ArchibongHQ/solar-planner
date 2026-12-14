@@ -1,6 +1,6 @@
 # Solar Planner
 
-Solar sizing planner that models Nigerian load, inverter and battery costs before you buy.
+**Solar Planner is a web application to help Nigerian homeowners size an inverter and battery system before spending money with Nigerian load, price and payback modelling that runs entirely in the browser with no account.**
 
 **Status:** active · version 1.0.0 · runs in the browser, no account
 
