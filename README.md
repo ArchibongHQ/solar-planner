@@ -7,11 +7,11 @@
 [![Licence: MIT](https://img.shields.io/badge/licence-MIT-blue.svg)](LICENSE)
 [![Latest release](https://img.shields.io/github/v/release/ArchibongHQ/solar-planner)](https://github.com/ArchibongHQ/solar-planner/releases/latest)
 
-Pick your appliances and budget, and find the solar design that fits your Nigerian home — with sourced prices, a right-sized build (not just fixed tiers), and the payback story. No account, no tracking, no backend: every sum runs on your own device, and your entries are never collected or stored.
+Pick your appliances and budget, and find the solar design that fits your Nigerian home, with sourced prices, a right-sized build (not just fixed tiers), and the payback story. No account, no tracking, no backend: every sum runs on your own device, and your entries are never collected or stored.
 
-**Freshness:** prices checked **4 December 2026** (one entry — the Deriy 14.3 kWh battery pack — checked **7 December 2026**); appliance library **69 items**; 13 real builds on file.
+**Freshness:** prices checked **4 December 2026** (one entry, the Deriy 14.3 kWh battery pack, checked **7 December 2026**); appliance library **69 items**; 13 real builds on file.
 
-**Sample output** — the approved worked example (FCT Abuja, Band A ₦209.50/kWh, budget ₦5,000,000): 5.38 kWh/day, 660 W peak, 1,110 W surge; needs 4.11 kWh of battery, 2.17 kWp of panels, 0.83 kW of inverter; verdict Medium small at about ₦2,600,000 equipment. Full example below.
+**Sample output**: the approved worked example (FCT Abuja, Band A ₦209.50/kWh, budget ₦5,000,000): 5.38 kWh/day, 660 W peak, 1,110 W surge; needs 4.11 kWh of battery, 2.17 kWp of panels, 0.83 kW of inverter; verdict Medium small at about ₦2,600,000 equipment. Full example below.
 
 **Try it:**
 
@@ -43,25 +43,25 @@ Then open the local address Vite prints. No key, account or payment is needed.
 
 ## What It Does
 
-- **Planner** — state (36 + FCT, worst-month sun hours, editable), tariff band (A–D) or your own ₦/kWh, day/night usage, budget, and an appliance picker with quantity and hours steppers. 69 appliances, plus a custom-appliance builder (motors count a 3× start-up surge). A brand picker reprices right-sized builds from real brand prices; unpriced brands are left out of the total, never ₦0.
-- **Verdict card** — the smallest named system that covers the load, cost against budget, peak / surge / kWh, a "you need vs it has" table, "why not the smaller one" reasons, and drop-one-appliance suggestions when over budget.
-- **Compare** — right-sized Lean / Balanced / Comfort builds snapped to real parts, beside the named systems that fit.
-- **Start with a solar generator** — for a home that cannot afford a built system yet: what a generator level can carry, what it won't power, setup parts, and the built system to graduate to.
-- **Run one after the other** — heavy loads on an ordered day schedule, so peak is the largest single step, never the sum.
-- **Protection, priced line by line** — every protection, cabling and earthing part is its own priced line sized from the build, or one pre-made protection box. No percentage markup.
-- **Money** — grid cost, monthly savings, payback years, a 10-year cost-of-ownership table, load-shifting tips, and a plain "Don't buy yet" verdict when payback exceeds the panels' 25-year life.
-- **Prices** — the full reference price table with source, range, stock and last-checked date, plus 38 solar generator levels.
-- **Real Builds** — 13 real Nigerian builds with parts, what they paid, photos and safety flags; load any build into the planner to price it yourself.
-- **Scam watch** — overcharge stories with sources, red flags, and a quote-check tool against the planner's priced estimate.
-- **Share** — copy a link (the URL carries the whole plan), share on WhatsApp, or download a standalone HTML report.
-- **Dashboard** — a simulated live day on the picked system, labelled in the app as modelled, not measured from hardware.
-- **Help everywhere** — a "?" button on every appliance, system, part and dashboard component: what it is, what it is used for, and why it is in the plan.
+- **Planner**: state (36 + FCT, worst-month sun hours, editable), tariff band (A-D) or your own ₦/kWh, day/night usage, budget, and an appliance picker with quantity and hours steppers. 69 appliances, plus a custom-appliance builder (motors count a 3× start-up surge). A brand picker reprices right-sized builds from real brand prices; unpriced brands are left out of the total, never ₦0.
+- **Verdict card**: the smallest named system that covers the load, cost against budget, peak / surge / kWh, a "you need vs it has" table, "why not the smaller one" reasons, and drop-one-appliance suggestions when over budget.
+- **Compare**: right-sized Lean / Balanced / Comfort builds snapped to real parts, beside the named systems that fit.
+- **Start with a solar generator**, for a home that cannot afford a built system yet: what a generator level can carry, what it won't power, setup parts, and the built system to graduate to.
+- **Run one after the other**, heavy loads on an ordered day schedule, so peak is the largest single step, never the sum.
+- **Protection, priced line by line**, every protection, cabling and earthing part is its own priced line sized from the build, or one pre-made protection box. No percentage markup.
+- **Money**: grid cost, monthly savings, payback years, a 10-year cost-of-ownership table, load-shifting tips, and a plain "Don't buy yet" verdict when payback exceeds the panels' 25-year life.
+- **Prices**: the full reference price table with source, range, stock and last-checked date, plus 38 solar generator levels.
+- **Real Builds**: 13 real Nigerian builds with parts, what they paid, photos and safety flags; load any build into the planner to price it yourself.
+- **Scam watch**: overcharge stories with sources, red flags, and a quote-check tool against the planner's priced estimate.
+- **Share**: copy a link (the URL carries the whole plan), share on WhatsApp, or download a standalone HTML report.
+- **Dashboard**: a simulated live day on the picked system, labelled in the app as modelled, not measured from hardware.
+- **Help everywhere**: a "?" button on every appliance, system, part and dashboard component: what it is, what it is used for, and why it is in the plan.
 
 **What it does not do:** it is not a quote, not an installer, and not a substitute for a site survey. Prices are a dated reference from public listings; check price and stock before you budget.
 
 ## Why I Built It
 
-**Problem.** A Nigerian household buying solar faces fixed package tiers, installer quotes it cannot check, and prices that move. The load in the home — not the package name — decides what system is needed, and that sum is rarely shown.
+**Problem.** A Nigerian household buying solar faces fixed package tiers, installer quotes it cannot check, and prices that move. The load in the home, not the package name, decides what system is needed, and that sum is rarely shown.
 
 **Decisions.**
 
@@ -114,7 +114,7 @@ npm run build    # production build into dist/
 npm run preview  # serve the production build locally
 ```
 
-The production output in `dist/` is a static site — host it anywhere that serves files.
+The production output in `dist/` is a static site, host it anywhere that serves files.
 
 **First failure to expect:** if `npm run dev` cannot start, check that dependencies installed cleanly (`npm install` with no errors) and that no other process holds the printed port; Vite will offer the next free port.
 
@@ -158,7 +158,7 @@ Sized for the **worst sun month** in your state, so the system keeps up all year
 
 The optimizer snaps the exact need to real parts: 650 W panels, 5.12 kWh and 10.24 kWh lithium batteries, and 6 / 8 kW inverters on the 48 V ladder. Named systems use Deriy 14.3 kWh packs (Medium one, Big little two, Large four), verified stocked in Nigeria on 7 December 2026. Lean is the cheapest fit, Balanced adds 15% headroom, Comfort holds two nights of battery. Installed cost adds itemised protection, cabling and earthing, installation, delivery and 7.5% VAT; plug-in kits have no installer or VAT on top of the shelf price.
 
-**Worked example.** 8 LED bulbs × 6 h, 3 ceiling fans × 10 h, 1 TV × 6 h, decoder + router × 12 h, 1 laptop × 8 h, 3 phone chargers × 3 h, 1 fridge — FCT Abuja, ₦209.50/kWh (Band A), even day/night usage, budget ₦5,000,000: 5.38 kWh/day, 660 W peak, 1,110 W surge; needs 4.11 kWh battery, 2.17 kWp panels, 0.83 kW inverter; grid cost about ₦33,813/month; verdict Medium small at about ₦2,600,000 equipment, ₦2.4m under budget.
+**Worked example.** 8 LED bulbs × 6 h, 3 ceiling fans × 10 h, 1 TV × 6 h, decoder + router × 12 h, 1 laptop × 8 h, 3 phone chargers × 3 h, 1 fridge, FCT Abuja, ₦209.50/kWh (Band A), even day/night usage, budget ₦5,000,000: 5.38 kWh/day, 660 W peak, 1,110 W surge; needs 4.11 kWh battery, 2.17 kWp panels, 0.83 kW inverter; grid cost about ₦33,813/month; verdict Medium small at about ₦2,600,000 equipment, ₦2.4m under budget.
 
 ## How the Day Simulation Works
 
@@ -166,12 +166,12 @@ The dashboard models one day in 15-minute steps (`src/engine/simulation.ts`, pur
 
 ## Prices and Data
 
-A reference, not a quote. Figures come from public online listings in Nigeria, checked **4 December 2026** — Fouani and CDCare for equipment, Jumia, Konga and Jiji for protection parts — and may not match today's market. One entry is newer: the Deriy PowerTower 14.3 kWh pack, checked **7 December 2026** at Dan-EL Energy (₦1,978,200). A listing does not mean stock. Parts with no stocked price are shown unpriced, never charged. Equipment prices only; installation, delivery and VAT are shown separately.
+A reference, not a quote. Figures come from public online listings in Nigeria, checked **4 December 2026**: Fouani and CDCare for equipment, Jumia, Konga and Jiji for protection parts, and may not match today's market. One entry is newer: the Deriy PowerTower 14.3 kWh pack, checked **7 December 2026** at Dan-EL Energy (₦1,978,200). A listing does not mean stock. Parts with no stocked price are shown unpriced, never charged. Equipment prices only; installation, delivery and VAT are shown separately.
 
 All data lives in `src/data/` as JSON: `appliances.json` (69 items), `systems.json` (6 named tiers + out-of-scope), `prices.json` (77 entries, each with its source), `brands.json`, `builds.json` (13 real builds), `scenarios.json`, `generators.json` (38 levels), `panel.json`, `states.json` (sun hours, indicative, from NASA POWER climatology, editable in the app), `tariffs.json` (NERC July 2025, Abuja DisCo).
 
 <details>
-<summary>Maintainer runbook — keeping the data honest</summary>
+<summary>Maintainer runbook, keeping the data honest</summary>
 
 The dataset is refreshed by two maintainer scripts in `scripts/` (plain Node, JSON only, never importing `src/` TypeScript). Both need a local scraping service on `127.0.0.1:3002`; if it is not running they fail with a named error and write nothing. Both are maintainer-run, not CI, and dry-run by default.
 
